@@ -1,0 +1,5 @@
+* text=auto
+
+# SKILL.md is read by a loader that will not tell you when it gives up. Keep it LF in
+# the repository and let the checkout decide, exactly as every other text file here.
+*.md text eol=lf
