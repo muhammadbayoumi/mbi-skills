@@ -16,19 +16,29 @@ import re
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SKILLS = sorted(p for p in (ROOT / "skills").glob("*/SKILL.md"))
+# Two globs: the shared skills the junction serves, and this repository's own, which
+# the same loader reads by the same rules and skips in the same silence.
+SHARED = sorted((ROOT / "skills").glob("*/SKILL.md"))
+OWN = sorted((ROOT / ".claude" / "skills").glob("*/SKILL.md"))
+SKILLS = SHARED + OWN
 
 # A GUARD THAT CAN BE EMPTIED WITHOUT ANYONE NOTICING IS THE DEFECT. Every test below
 # is parametrised over a glob, and a glob that matches nothing turns the whole file
 # green. This floor is below today's count on purpose: it may fall as skills are
 # retired, but it may not fall to nothing.
 FLOOR = 2
+# The second glob has a floor of its own. Without one, moving `.claude/skills` away
+# leaves every test green and that skill unguarded.
+OWN_FLOOR = 1
 
 
 def test_the_guard_sees_the_skills():
-    assert len(SKILLS) >= FLOOR, (
-        f"found {len(SKILLS)} skills under skills/*/SKILL.md; the guards below are "
+    assert len(SHARED) >= FLOOR, (
+        f"found {len(SHARED)} skills under skills/*/SKILL.md; the guards below are "
         f"parametrised over that glob, so an empty one would pass silently")
+    assert len(OWN) >= OWN_FLOOR, (
+        f"found {len(OWN)} skills under .claude/skills/*/SKILL.md; the guards below "
+        f"are parametrised over that glob as well, and it has gone empty")
 
 
 @pytest.mark.parametrize("skill", SKILLS, ids=lambda p: p.parent.name)
@@ -94,3 +104,39 @@ def test_no_skill_cites_a_file_and_line(skill: pathlib.Path):
     assert not found, (
         f"{skill.relative_to(ROOT)} cites {found}; a shared skill is read from "
         f"repositories where that line does not exist. Move it to the project profile.")
+
+
+# A path inside one Windows user profile, as cmd and PowerShell write it or as Git Bash
+# does. `~`, `%USERPROFILE%` and `$env:USERPROFILE` say the same thing on every machine.
+MACHINE_PATH = re.compile(r"(?:[A-Za-z]:|/[a-z])[\\/]Users[\\/][\w.\-]+[\\/]")
+SKIPPED = {".git", "worktrees", "__pycache__", ".pytest_cache"}
+
+
+def carried_text():
+    """Every file here that reads as text, with its text. Not a glob over extensions:
+    the path this guard was written for sat in a tool, not in a skill."""
+    for path in sorted(ROOT.rglob("*")):
+        if not path.is_file() or SKIPPED & set(path.relative_to(ROOT).parts):
+            continue
+        try:
+            yield path, path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+
+
+def test_nothing_here_names_a_path_on_one_machine():
+    """HAPPENED, and found on 2026-11-26. `tools/break_guards.py` named its root as an
+    absolute path inside the user profile of the machine it was written on. On the next
+    machine that directory did not exist, so the one tool that proves these guards can
+    fail could not start. In a skill it would be worse: true on one machine, false on
+    the next, and read on both.
+    """
+    files = list(carried_text())
+    assert len(files) > len(SKILLS), (
+        f"read {len(files)} text files under {ROOT}; this guard walks the whole "
+        f"repository, so a walk that finds almost nothing would pass silently")
+    found = {str(path.relative_to(ROOT)): MACHINE_PATH.findall(text)
+             for path, text in files if MACHINE_PATH.search(text)}
+    assert not found, (
+        f"{found}: a path inside one machine's user profile. Say ~ or %USERPROFILE%, "
+        f"or resolve it from the file's own location.")
