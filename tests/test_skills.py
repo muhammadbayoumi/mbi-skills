@@ -106,9 +106,11 @@ def test_no_skill_cites_a_file_and_line(skill: pathlib.Path):
         f"repositories where that line does not exist. Move it to the project profile.")
 
 
-# A path inside one Windows user profile, as cmd and PowerShell write it or as Git Bash
-# does. `~`, `%USERPROFILE%` and `$env:USERPROFILE` say the same thing on every machine.
-MACHINE_PATH = re.compile(r"(?:[A-Za-z]:|/[a-z])[\\/]Users[\\/][\w.\-]+[\\/]")
+# A path inside one Windows user profile: as cmd and PowerShell write it, as a string
+# literal or a JSON file doubles it, or as Git Bash does. `~`, `%USERPROFILE%` and
+# `$env:USERPROFILE` say the same thing on every machine.
+SEP = r"(?:\\{1,2}|/)"
+MACHINE_PATH = re.compile(rf"(?:[A-Za-z]:|/[a-z]){SEP}Users{SEP}[\w.\-]+{SEP}")
 SKIPPED = {".git", "worktrees", "__pycache__", ".pytest_cache"}
 
 

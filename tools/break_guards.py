@@ -58,13 +58,24 @@ shutil.move(str(OWN), str(ROOT / ".claude" / "skills-moved"))
 cases.append(("this repository's own skill moved away", *run()))
 shutil.move(str(ROOT / ".claude" / "skills-moved"), str(OWN))
 
-# 6. a path inside one machine's user profile. Built from pieces, so that this file
-# does not carry the thing the guard refuses.
+# 6. a path inside one machine's user profile, planted where the incident was: in a
+# tool, in a file no glob over extensions would find. In a skill it would not tell the
+# walk over the whole repository from a walk over the Markdown. Built from pieces, so
+# that this file does not carry the thing the guard refuses.
 machine_path = "C:" + "\\Users\\" + "someone" + "\\Desktop\\mbi-skills"
-TARGET.write_bytes(original.replace(
-    b"# Review", b"# Review\n\nKept in " + machine_path.encode() + b".", 1))
-cases.append(("a path inside one machine's user profile", *run()))
-TARGET.write_bytes(original)
+planted = ROOT / "tools" / "planted"
+planted.write_bytes(b"ROOT = " + machine_path.encode() + b"\n")
+cases.append(("a path inside one machine's user profile, in a tool", *run()))
+planted.unlink()
+
+# 7. a BOM on this repository's own skill. Nothing above touches a file under
+# `.claude/skills`, so without this case the guards could stop reading that glob and
+# every line printed here would still say "caught".
+own_target = sorted(OWN.glob("*/SKILL.md"))[0]
+own_original = own_target.read_bytes()
+own_target.write_bytes(b"\xef\xbb\xbf" + own_original)
+cases.append(("a UTF-8 BOM on this repository's own skill", *run()))
+own_target.write_bytes(own_original)
 
 for what, code, failed in cases:
     print(f"  break: {what}")
@@ -72,4 +83,6 @@ for what, code, failed in cases:
 
 code, failed = run()
 print(f"\nrestored: exit={code}, failures={failed or 'none'}")
-print("bytes identical to the original:", TARGET.read_bytes() == original)
+print("bytes identical to the original:",
+      TARGET.read_bytes() == original and own_target.read_bytes() == own_original
+      and not planted.exists())

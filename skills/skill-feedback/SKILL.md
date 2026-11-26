@@ -36,7 +36,9 @@ would read the same in another project — then it is a `gap`.
 1. **Search first.** `gh issue list -R muhammadbayoumi/mbi-skills --state all --search "<skill name> <two words of the problem>"`.
    If it is already there, **comment on that issue** with this occurrence. A second
    occurrence in a second project is the strongest evidence the record can hold, so do
-   not skip the comment because the issue exists.
+   not skip the comment because the issue exists. **If that issue is closed, reopen it
+   after commenting** — `gh issue reopen <number> -R muhammadbayoumi/mbi-skills` — or
+   nobody reads the comment: the skills session lists the open ones.
 2. **Otherwise open one**, labelled `skill-feedback`. One line, so it runs in either
    shell:
 
@@ -47,8 +49,8 @@ would read the same in another project — then it is a `gap`.
    - **Skill** — its name, or `new` for a gap
    - **Kind** — one from the table
    - **Project** — the repository it happened in
-   - **Version** — `git -C ~/.claude/skills rev-parse --short HEAD`: which text of the
-     skill this happened under
+   - **Version** — `git -C "$HOME/.claude/skills" rev-parse --short HEAD`: which text of
+     the skill this happened under
    - **What happened** — the event, with its evidence quoted: the owner's correction in
      their own words, or the command and the output it gave. Evidence, not a summary
    - **What was expected** — what the skill should have said or done

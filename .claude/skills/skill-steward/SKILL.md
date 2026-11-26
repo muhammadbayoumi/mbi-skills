@@ -132,8 +132,8 @@ writing anything. Which skills exist and what they demand is the owner's decisio
 The owner merges. Then, in the main clone, `git pull --ff-only`, and prove it is live:
 
 - the junction still points here — the profile's first command
-- `git -C ~/.claude/skills rev-parse HEAD` is the merge, so the file a session reads
-  is the merged one
+- `git -C "$HOME/.claude/skills" rev-parse HEAD` is the merge, so the file a session
+  reads is the merged one
 - a session lists the skill. Open sessions pick a change up as well — measured on
   2026-11-26, when the junction was made mid-session and `review` appeared in that
   session's list with no restart — which is the same fact that makes the live tree

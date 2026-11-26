@@ -54,6 +54,9 @@ and carry on with the task. If that skill is not in your list, open an issue on
 
 A project's own facts — paths, numbers, tools, conventions — do not belong in a shared
 skill. They go in that project's `.claude/<skill>-profile.md`.
+
+Work on the skills themselves happens in that repository, and starts by reading its
+`.claude/skills/skill-steward/SKILL.md`.
 ```
 
 ## Changing a skill
@@ -89,7 +92,9 @@ A signal with no event behind it is closed, and a rule with no event behind it i
   verifies it.
 - **No path from one machine.** `C:\Users\<name>\…` is true on the machine it was typed
   on. `tools/break_guards.py` carried one, and on the next machine it could not start.
-  Say `~` or `%USERPROFILE%`, or resolve the path from the file's own location.
+  Say `~` or `%USERPROFILE%`, or resolve the path from the file's own location. Inside a
+  command line it is `"$HOME"`: Windows PowerShell hands `~` to a program as it stands,
+  and `git -C ~/.claude/skills` then fails there while it works in Git Bash.
 
 ## What belongs here, and what does not
 
