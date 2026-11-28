@@ -76,6 +76,57 @@ def test_the_declared_name_matches_the_directory(skill: pathlib.Path):
         f"`{skill.parent.name}/`")
 
 
+# A SKILL THAT READS A PROFILE SHIPS THE TEMPLATE FOR IT, and the template is the one
+# place a profile's sections are listed. The skill points at it, a new project copies it,
+# and the skills session's sweep holds each project's profile against it. claude-kit
+# refused a template in September because the section list would then live in three
+# places and drift; it lives in one now, and these guards are what keep it one.
+PROFILE = re.compile(r"\.claude/([\w\-]+)-profile\.md")
+TEMPLATE = "profile-template.md"
+SECTION = re.compile(r"^## (\d+)\. (.+?)\s*$", re.M)
+READS_A_PROFILE = [s for s in SKILLS if PROFILE.search(s.read_text(encoding="utf-8"))]
+
+
+def test_the_template_guard_sees_a_skill_that_reads_a_profile():
+    assert READS_A_PROFILE, (
+        "no skill names a `.claude/<name>-profile.md`; the template guards below are "
+        "parametrised over that list, so an empty one would pass silently")
+
+
+@pytest.mark.parametrize("skill", READS_A_PROFILE, ids=lambda p: p.parent.name)
+def test_a_skill_that_reads_a_profile_ships_its_template(skill: pathlib.Path):
+    """Without the template a new project has nothing to build its profile from, and
+    the skill's report has no list to name the sections it could not ground against."""
+    template = skill.parent / TEMPLATE
+    assert template.is_file(), (
+        f"{skill.relative_to(ROOT)} reads a profile but `{TEMPLATE}` is not beside it")
+    assert TEMPLATE in skill.read_text(encoding="utf-8"), (
+        f"{skill.relative_to(ROOT)} does not point at its `{TEMPLATE}`, so a session "
+        f"reading the skill never learns the template exists")
+    text = template.read_text(encoding="utf-8")
+    numbers = [int(number) for number, _ in SECTION.findall(text)]
+    assert numbers and numbers == list(range(1, len(numbers) + 1)), (
+        f"{template.relative_to(ROOT)} numbers its sections {numbers}; the contract is "
+        f"`## 1.` onwards with no gap, which is what a profile copies")
+    found = [f"{m.group(1)}:{m.group(2)}" for m in CITATION.finditer(text)]
+    assert not found, (
+        f"{template.relative_to(ROOT)} cites {found}; every project copies the "
+        f"template, so a citation in it is false in all of them")
+
+
+def test_this_repository_s_own_profile_follows_the_template():
+    """THE ONE PROFILE THIS SUITE CAN SEE. Every other profile lives in its own project,
+    where the sweep compares it; this repository is reviewed by `review` too, so its
+    profile's numbered headings are held here to the template's, word for word."""
+    own = ROOT / ".claude" / "review-profile.md"
+    template = ROOT / "skills" / "review" / TEMPLATE
+    assert SECTION.findall(own.read_text(encoding="utf-8")) == SECTION.findall(
+        template.read_text(encoding="utf-8")), (
+        f"the numbered headings of {own.relative_to(ROOT)} differ from "
+        f"{template.relative_to(ROOT)}; change the profile, or the template and every "
+        f"profile with it")
+
+
 # `path.ext:123` or `path.ext:12-34`, the citation form these skills used to carry back
 # when they lived in one repository and could point at its lines.
 CITATION = re.compile(

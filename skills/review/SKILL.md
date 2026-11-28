@@ -5,12 +5,15 @@ description: How a change is reviewed, and the gate it passes before it merges. 
 
 # Review
 
-**The project's half of this skill is `.claude/review-profile.md`. Read it first.** It
-carries the six things this file cannot know: the rules document, the controls whose
-lines a reviewer opens, the real scale, how the environment is proved, the surfaces a
-cold read crosses, and how the record is kept. **A project with no profile is reviewed on
-what is here and the report says so** — left unsaid, the performance dimension judges
-against nothing and comes back clean.
+**The project's half of this skill is `.claude/review-profile.md`, at the root of the
+repository the change is in. Read it first.** It carries what this file cannot know. Its
+sections, and what goes in each, are set out once, in `profile-template.md` beside this
+file (`${CLAUDE_SKILL_DIR}/profile-template.md`); a project without a profile builds one
+from a copy of that template. **A project with no profile is reviewed on what is here and
+the report says so**, naming each section of the template it could not ground — left
+unsaid, the performance dimension judges against nothing and comes back clean.
+
+The trunk is the branch pull requests merge into; the commands below write `main`.
 
 Four dimensions, and every review covers all four:
 
@@ -24,6 +27,11 @@ Four dimensions, and every review covers all four:
 - **tests** — coverage gaps, assertion strength, missing edge cases, untested failure
   paths. The strongest finding here is a vacuous guard: a test that still passes when the
   code it claims to protect is deleted or inverted. Name the mutation that survives.
+  Two weak guards to name as such: a test that only asserts a string appears in a source
+  file catches the string's deletion, never the string ceasing to take effect; and a
+  browser test that reads an animated or measured value once (a colour under a
+  transition, a size before layout settles) passes on a fast machine and fails on a slow
+  one, so it waits, with a bound, for the expected value instead.
 - **performance** — N+1 and query patterns, memory, caching, slow paths. Judge against
   the profile's real scale, never a fixture.
 
@@ -52,6 +60,14 @@ One dimension at a time, stopping after each for their word. Per issue:
    The most expensive finding of the study that wrote this section was already written
    down: one `gh issue list` surfaced a recorded *must fix* that fourteen reviewer
    sessions had not found, because it was recorded rather than hidden in the code.
+
+   **And search the whole tree for the change's twin.** For every rule, mapping, key,
+   API path, status name or config value the change decides, search every surface the
+   profile names, and the generated copies, for another place that decides the same
+   thing. A second decider that disagrees, or can drift apart, is a *should fix* named
+   with both `file:line`: one piece of knowledge has one source of truth. If the change
+   does not touch the twin, file it as an issue. A reviewer reads the diff, so a twin
+   outside the diff is found here or nowhere.
 1. **Identify the green by head SHA, never by a tally.** A recorded green expires — a
    commit can land after the green that produced it. And a row count is an artifact of
    the CI config, not a number of checks: `gh pr checks` prints a row per run, so an
@@ -65,32 +81,84 @@ One dimension at a time, stopping after each for their word. Per issue:
    what the line does not support, demands a demonstration for every must fix, and then
    reads the change cold to find what all four walked past. It records **every kill with
    its reason** — its own success metric is killing findings, so the kill list is the
-   only record of its false negatives.
+   only record of its false negatives. A finding that something is unused, dead or has
+   no caller is believed only after a search of the whole tree — every surface the
+   profile names, the authored sources and their generated copies, and the later
+   branches of a stack — because a reviewer reads the files around the diff, and the
+   caller is often on another surface.
 4. **Fix what survives, push, review again.** On a branch that is not yours, what the
    pass finds goes back to its author; the merging session pushes no behaviour change it
    did not write.
 5. **Clean means no must fix and no should fix.** An *optional* becomes a recorded issue
    — never a fix in the same PR.
+6. **Merge only a head that contains today's trunk.** Right before merging,
+   `git fetch origin`, then run `git log <head>..origin/main`: without the fetch,
+   `origin/main` is as old as the clone's last fetch, and the check passes on a trunk
+   that has moved. If it prints anything, merge `origin/main` into the head, push, and
+   wait for green on that new SHA, then merge. Other sessions merge all day, and a
+   branch rule that requires an up-to-date head refuses a merge whose required checks
+   ran on a head behind the trunk ("N of N required status checks are expected"); where
+   no such rule exists, this step is the only check. The profile names what else a
+   stale head fails.
 
-Three rules that decide the outcome:
+Rules that decide the outcome:
 
-- **The report names each reviewer and its verdict**, and for one that returned no
-  verdict, which of three it was: it died, it timed out, or it was **refused before it
+- **The report names each reviewer and its verdict, as a comment on the PR the moment
+  each pass returns.** A verdict held only in a session's context dies with the session,
+  and the next one runs the gate again. For one that returned no verdict, the report
+  says which of three it was: it died, it timed out, or it was **refused before it
   started**. A report that cannot is a **failed pass, not an empty one** — all three read
   as "this dimension found nothing", and a refusal never reaches the runner at all, so
   the dimensions most likely to be blocked are the ones that touch secrets and identity.
 - **A finding advances only with a demonstration**: a failing test, a quoted line whose
   own text shows the defect, or a counted query. Undemonstrated, it drops one rank and is
   filed.
+- **Review a part of a stack where it will run.** A part that nothing loads yet — a
+  renderer, a stylesheet, a module the next part wires in — passes every test at its own
+  head, because no test reaches it. Its reviewers also run their probes against the top
+  of the stack, rebuilt on today's trunk, and a guard that only bites there is added in
+  this part when it can be written here, or else in the part that wires it in.
 - **Split before the review, not after.** Over 1,000 changed lines outside the tests and
   fixtures, split first. Five passes that do not converge say the same thing too late.
 - **A split leaves a stack, and a squash merge breaks it.** Merging the parent collapses
   its commits into one, so the child's `git rebase` fails outright — *"Could not apply"* —
   because its commits correspond to nothing in the trunk's history. Do not force it past
-  that. Rebuild the child on the trunk and carry its files over:
-  `git switch -c child-v2 origin/main`, then `git checkout <old-child> -- <its files>`.
-  That stages them, so read the result with `git diff HEAD` and confirm it is the addition
-  you expect — a plain `git diff` shows nothing and looks like an empty change.
+  that. Rebuild the child on the trunk from its own commits, in this order:
+  1. **Find them: `git cherry -v <parent-branch> <old-child>`.** A parent rebased after
+     the child branched leaves the child holding stale copies of its commits, and both
+     `git log <parent-branch>..<old-child>` and `git diff <parent-branch>...<old-child>`
+     include them. `git cherry` marks each unchanged copy `-` and every other commit `+`.
+     A `+` is still a copy, one the rebase changed, when
+     `git log --format='%ad %s' <parent-branch>...<old-child> | sort | uniq -d` (Git Bash)
+     prints its author date and subject. Do not decide it from `git range-diff`: it pairs
+     by likeness, and calls a small own commit a copy. A merged parent's deleted branch
+     is still on the remote:
+     `git fetch origin pull/<parent>/head:refs/remotes/origin/pr/<parent>`, then use
+     `origin/pr/<parent>`; a bare fetch lands only in `FETCH_HEAD`, which the next fetch
+     overwrites.
+  2. **`git switch -c child-v2 origin/main`, then `git cherry-pick` the child's own
+     commits in the order `git cherry` prints them.** Never
+     `git checkout <old-child> -- <files>`: a file the parent changed again after the
+     child branched comes back in its old version, silently. The cherry-pick stops on
+     that file instead; keep the trunk's side and re-apply the child's change to it, and
+     a resolution that picks a behaviour goes back to the author. Resolve only the
+     authored file: a conflict in a generated copy is settled by regenerating the copies
+     with the repository's own tool — the profile names it — never by editing them.
+     Before `git cherry-pick --continue`, prove no conflict marker is left —
+     `git diff --check` prints any, and `git diff --cached --check` once they are staged
+     — because a scripted resolution that fails without stopping the script leaves the
+     markers in, and `git add -A` commits them.
+  3. **Read it: `git range-diff --creation-factor=100 <parent-branch>..<old-child>
+     origin/main..HEAD`.** Each `<` must be a copy step 1 found. Each own commit shows
+     `=`, or `!` where every changed patch line (`-` or `+` in the second column) is a
+     conflict you resolved; a changed context line (blank second column) is the trunk
+     moving beside it, and a `Commit message` hunk is your own edit.
+  4. **Retarget, then push**: `gh pr edit <n> --base main`, then
+     `git push --force-with-lease=<branch>:<old-child> origin HEAD:<branch>`, the lease
+     pinned to the SHA it replaces. Pushed first, the head is tested against the parent's
+     branch, or not at all when it conflicts with it. And the retarget itself starts no
+     run of a workflow that listens to `pull_request` with GitHub's default activity
+     types: a base change arrives as `edited`, which those defaults leave out.
 
 ## What a pass may spend
 
@@ -99,7 +167,7 @@ about to reject — buys nothing. These counts are the rule, not a target to rea
 
 **Before any fan-out the orchestrator proves the environment once, itself, cheaply:** the
 head SHA it means to review, where the package under review resolves from — the profile
-names the check — and a symbol the change itself added. `__file__` catches a misdirected
+names the check — and a symbol the change itself added. The first catches a misdirected
 import and never a misdirected edit, so it takes both. Seconds, and no tokens — and it is
 the whole distance between a pass and eight green mutations that measured nothing.
 
@@ -113,21 +181,27 @@ the whole distance between a pass and eight green mutations that measured nothin
 | 601–1000 | 4, plus one adversary per **surviving** finding |
 | > 1000 | split first, by the rule above |
 
-**The table sizes the fan-out and nothing else.** Steps 0 and 1 — the record, and the
-green proved by head SHA — run at every size including **none**: they are the two
-cheapest checks in the gate, and no reviewer buys either.
+**The table sizes the fan-out and nothing else.** Steps 0 and 1 — the record, the twin
+search, and the green proved by head SHA — run at every size including **none**: they are
+the cheapest checks in the gate, and no reviewer buys any of them. At the **none** row the
+merging session runs the twin search itself, before its own mutations.
 
-**A cold read is for a change that crosses a surface** — the profile names them — not for
-every pass.
+**A cold read is for a change that crosses a surface** — the profile names them — not
+for every pass.
 
 **No agent without a falsifiable question and a demonstration it must run.** "Review this"
 is not a question, and what comes back from one cannot be ranked.
+
+**Every reviewer is given a time budget — about an hour — and told to report what it has
+when it is spent.** A mutation pass has no natural end and will run for hours; one that
+overruns is asked to report its results so far, never restarted, and its unrun mutations
+are listed in its verdict.
 
 **After a fix, re-run the dimension whose file changed**, not the panel.
 
 **Eight agents is the ceiling for one PR.** Needing more is evidence the change is too big
 to review — the same answer the line-count rule already gives.
 
-Documentation-only changes are exempt — **except the rules document and this profile**,
+Documentation-only changes are exempt — **except the rules document and the review profile**,
 which take one pass, not the loop, asking whether the edit weakens a control and whether
 each added line earns its place by changing what a session does.
