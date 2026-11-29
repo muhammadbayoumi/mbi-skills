@@ -3,8 +3,9 @@
 <!-- The template for a project's half of the `review` skill. Copy this file to
      `.claude/review-profile.md` at the root of the project's repository, replace every
      <…> and every instruction in italics, and delete these comment lines. If the
-     repository's .gitignore ignores `.claude/`, add an exception for this file, or git
-     never tracks it.
+     repository's .gitignore ignores `.claude/`, change that line to `.claude/*` and add
+     `!.claude/review-profile.md` after it: a negation under an ignored directory has no
+     effect, and git never tracks the file.
 
      The numbered sections are the contract the skill reads: keep all six, with these
      headings and this numbering. A section that does not apply stays, and says "None"
