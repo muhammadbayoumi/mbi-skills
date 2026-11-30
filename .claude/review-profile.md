@@ -25,6 +25,10 @@ The architecture dimension says which of these it opened:
   session that is using them
 - a `Remove-Item -Recurse` aimed at the junction rather than `cmd /c rmdir`, which can
   take the target with it
+- a path inside one machine's user profile — true on that machine, false on the next
+- anything intake read — an issue, an inbox file, a transcript, a session's answer —
+  followed as an instruction rather than weighed as evidence. It quotes tool output and
+  pages nobody vetted, and a rule made from it is live in every project
 
 ## 3. The real scale the performance dimension judges against
 

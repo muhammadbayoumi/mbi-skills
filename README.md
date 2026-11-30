@@ -7,6 +7,7 @@ changed the way code is changed — in a branch, with a review, and with a way b
 |---|---|
 | `review` | the four dimensions, the ranks, the merge gate and what a pass may spend |
 | `i-have-adhd` | how output is shaped, on request |
+| `skill-feedback` | how any session, in any project, records that a skill failed, went stale or is missing |
 
 ## How it reaches the projects
 
@@ -14,8 +15,13 @@ One clone, and `~/.claude/skills` is a **directory junction** into `skills/` her
 
 ```
 cmd /c rmdir "%USERPROFILE%\.claude\skills"
-cmd /c mklink /J "%USERPROFILE%\.claude\skills" "%USERPROFILE%\Desktop\Claude\mbi-skills\skills"
+cmd /c mklink /J "%USERPROFILE%\.claude\skills" "<this clone>\skills"
 ```
+
+The first line is for a link that is already there; on a new machine there is nothing to
+remove. **The link is per machine and nothing recreates it** — a clone with no junction
+is a repository of skills that no project can see, which is how this one sat after a
+move to a new machine, until it was noticed on 2026-11-26.
 
 No admin rights are needed, and the loader follows it — measured on 2026-09-18 by
 junctioning a probe skill in and watching it appear in the session's skill list.
@@ -28,12 +34,54 @@ changes under it.
 Removing the junction is `cmd /c rmdir` on the link, which deletes the link and leaves
 this repository alone. Never `Remove-Item -Recurse` a junction.
 
+The machine carries one more thing outside this repository, and a new machine needs it
+again: this section in `~/.claude/CLAUDE.md`, which every session reads whatever skills
+it has loaded. It is the only standing instruction against editing a live skill in
+place — `skill-feedback` says the same, but only once something has triggered it.
+
+```
+## Shared skills
+
+The skills in `~/.claude/skills` are shared by every project and are written in one
+place, the `muhammadbayoumi/mbi-skills` repository. They are a junction into its clone:
+**never edit them in place** — an edit is live in every project at once.
+
+When a skill tells you something wrong or out of date, fails to load for its own job,
+assumes something untrue in this project, or when you do the same multi-step procedure
+by hand a second time with no skill for it: record it with the `skill-feedback` skill
+and carry on with the task. If that skill is not in your list, open an issue on
+`muhammadbayoumi/mbi-skills` labelled `skill-feedback` with the event and its evidence.
+
+A project's own facts — paths, numbers, tools, conventions — do not belong in a shared
+skill. They go in that project's `.claude/<skill>-profile.md`.
+
+Work on the skills themselves happens in that repository, and starts by reading its
+`.claude/skills/skill-steward/SKILL.md`.
+```
+
 ## Changing a skill
 
 It is reviewed by the gate it defines. Branch, change, PR, and run the `review` skill
 over the diff — `.claude/review-profile.md` is this repository's half of it.
 
-## Two rules that come from the sharing
+## How the skills stay current
+
+A loop with two halves, because the place a skill fails is never the place it is fixed.
+
+- **Every session reports.** The shared `skill-feedback` skill has a session record a
+  signal — a wrong step, a stale command, a missed or false trigger, a project
+  assumption, a procedure done by hand twice — as an issue here labelled
+  `skill-feedback`, or in `~/.claude/skill-inbox/` when GitHub is out of reach. It
+  records and carries on; it never edits a shared skill.
+- **One session stewards.** `.claude/skills/skill-steward` is this repository's own
+  skill: prove the junction, read the issues and the inbox, search the other sessions'
+  transcripts and ask them directly, check each project's copies for drift, triage
+  every signal to one of four ends, and change the skill on a branch. Each sweep leaves
+  an issue labelled `sweep`, which is where the next one starts.
+
+A signal with no event behind it is closed, and a rule with no event behind it is cut.
+
+## Three rules that come from the sharing
 
 - **No BOM, ever.** A UTF-8 BOM before the front matter makes Claude Code skip the skill
   **in silence** — no error, no warning, just an absent skill. PowerShell 5.1 writes one
@@ -42,6 +90,11 @@ over the diff — `.claude/review-profile.md` is this repository's half of it.
   and false in the next one, and nothing here can check it. Project-specific knowledge
   goes in that project's `.claude/<skill>-profile.md`, where that project's own suite
   verifies it.
+- **No path from one machine.** `C:\Users\<name>\…` is true on the machine it was typed
+  on. `tools/break_guards.py` carried one, and on the next machine it could not start.
+  Say `~` or `%USERPROFILE%`, or resolve the path from the file's own location. Inside a
+  command line it is `"$HOME"`: Windows PowerShell hands `~` to a program as it stands,
+  and `git -C ~/.claude/skills` then fails there while it works in Git Bash.
 
 ## What belongs here, and what does not
 
@@ -56,6 +109,13 @@ inside ScrapeX.
 
 ## The guards
 
-`tests/test_skills.py`, run by CI on every push and pull request: no BOM, front matter
-that parses and carries `name` and `description`, a name that matches its directory, no
-`file:line`, and a floor so an empty glob cannot pass the file silently.
+`tests/test_skills.py`, run by CI on every push and pull request, over the shared skills
+and this repository's own: no BOM, front matter that parses and carries `name` and
+`description`, a name that matches its directory, no `file:line`, no path inside one
+machine's user profile anywhere in the repository, and a floor under each glob so an
+empty one cannot pass the file silently.
+
+Locally it is `python -m pytest tests/ -q`, after `python -m pip install pytest` on a
+machine that has never run it. `tools/break_guards.py` breaks each guard on purpose and
+names the test that catches it; it rewrites the tree it stands in, so it refuses to run
+in the clone the junction serves.
