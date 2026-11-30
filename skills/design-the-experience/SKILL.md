@@ -1,0 +1,257 @@
+---
+name: design-the-experience
+description: How anything a user sees or does in a product is designed before it is built — a page, a control, a state, a sentence, the steps of a task. The project's design system at its pin is the base; every element is mapped to it, every departure is shown to the owner side by side, the proposal passes a critical review, and only then is it built and opened as a PR. Use before changing any screen, page, panel, dialog, menu or ribbon, before writing interface copy, and whenever a design or UI review is asked for.
+---
+
+# Designing what the user sees and does
+
+**The project's half of this skill is `.claude/design-the-experience-profile.md`, at the
+root of the repository the work is in. Read it before the first stage.** It carries what
+this file cannot know. Its sections, and what goes in each, are set out once, in
+`profile-template.md` beside this file (`${CLAUDE_SKILL_DIR}/profile-template.md`). **A
+project with no profile has no design system on record.** The session says so, offers to
+build the profile from the template, and stops before stage 2: a reference map needs a
+reference, and which one is the owner's decision.
+
+One question, answered before any code: **what will the user see, what will they do, and
+what does each part of it rest on?** The user is whoever the profile says uses the
+surface; the owner is who chooses. A screen built from taste ships taste, and the next
+session cannot tell a decision from an accident. A screen built through this skill carries
+its reasons with it.
+
+It covers the whole experience, not only the look:
+
+- **the interface**: pages, components, colours, sizes, icons;
+- **the work**: where a task starts, how many steps it takes, what each press does;
+- **the words**: titles, labels, buttons, errors, empty states;
+- **the states**: loading, empty, failed, the backend down, long text, real data in every
+  script the project holds.
+
+## The base, and the only three ways off it
+
+**The design system the profile names, at its pin, is the base**, read in the order the
+profile's sources document ranks them. An element leaves it for one of three reasons only,
+and the reason is written beside the element:
+
+| reason | when |
+|---|---|
+| **gap** | the design system does not cover the point, or does not cover it well enough |
+| **the owner's preference** | the owner is not comfortable with a detail and wants another source to handle it |
+| **study-backed proposal** | this session proposes a different answer, from a study it can show |
+
+**What the profile keeps native, or translates because the platform imposes it, is the base
+as it stands on this platform**, not a departure: its row cites the design system's element
+and the profile's rule. Only the owner sets that boundary. A choice the platform does not
+impose — a typeface, an accent, an overlay or a toast left out — is a departure.
+
+**Every departure is shown to the owner before it is built**: where the design system
+specifies the point, its version and the alternative side by side; for a gap, the proposal
+and the source it rests on — as an image or an HTML page, with the measurements that
+decide it (contrast, width, count of steps). The owner chooses from the picture, not from
+a description. A departure the owner approves becomes a row in the record of departures
+the profile names: a gap row or a mandate row, with its reason. A source the profile bars
+governs nothing the design system covers.
+
+The comparison is drawn the way the mock-up is: the whole surface, its frame included, at
+every size the profile names for it, side by side, one image per option. A cropped strip
+hides what the option does to the page. Where an option shortens text, a second image
+shows where the full text appears: the tooltip open, the log expanded. The owner must be
+able to read every word before choosing.
+
+Nothing is final. When the pin moves, or the design system changes a rule, every departure
+that rested on the old rule is re-opened and shown again.
+
+## The stages
+
+Each stage closes before the next opens. The record of each lives where the profile says
+a study is recorded; nothing is recorded in a repository file but the record of departures
+and the profile.
+
+### 1 · Intake
+
+- Name the page or flow, and read its study record and everything it links.
+- List the open PRs, and the open studies, that touch its files or its decision. A page
+  someone else is changing is not started.
+- Read the code that draws it today, with `file:line`.
+
+**Closes when** no open PR or open study collides, and the current behaviour is written
+down.
+
+### 2 · The reference map
+
+Check out the design system at the pin, the way the profile says, and search it rather than
+recalling it. For **every element** of the proposal, write one row: element · reference ·
+class.
+
+- **S**: a clause in the design system's documentation, a component in its library, or its
+  own product's code at the pin, in the order the profile's sources document ranks them,
+  cited the way the profile says. The design system's own product is often the best
+  reference: a job list, a log, a settings page, a destructive menu item. Search it for the
+  same problem before inventing an answer.
+- **T**: the profile keeps the element native, or translates it as the platform imposes;
+  cite the design system's element (or, where it has none, the platform's control) and the
+  profile's rule.
+- **M**: a mandate row in the record of departures already departs here, within its scope;
+  cite the row.
+- **R**: the design system is silent on the point, and a rule of the rules document the
+  profile names decides it; cite the rule.
+- **G**: the design system is silent, and a gap row in the record already names a source.
+- **N**: the design system is silent, and no source is recorded yet.
+
+The class is honest or it is useless. If only three of seven statuses come from the
+reference, the row says three of seven.
+
+**Closes when** every element has a row.
+
+### 3 · Closing the gaps
+
+Every **N**, and every departure not yet on the record, is resolved before the mock-up is
+shown:
+
+- **A gap** gets a source the profile's gap rule allows, cited with the reason it was
+  chosen. Where the profile sets no gap rule: a widely followed official source — W3C
+  (WCAG, WAI-ARIA, APG, CSS), ECMA-402, the platform's own guidance the profile names — or
+  a published design system for vocabulary only. The PR that builds it adds the gap row.
+- **The owner's preference, or a study-backed proposal**, gets the side-by-side comparison
+  described above. The PR that builds it adds the mandate row.
+- **An N that is a capability the backend lacks** is not a design gap. It goes to the owner
+  as a decision, with the options and the measured cost of each, and the study waits for
+  the answer.
+- A design-system value that fails a WCAG criterion is **not** quietly replaced. First look
+  for a composition that keeps the system's values and passes; only then offer a
+  departure. For example, a warning colour that fails 4.5:1 as small text on white can go
+  on the icon, which needs only 3:1, while the words take the foreground colour: every
+  value stays the system's.
+
+**Closes when** no **N** is left, and the owner has chosen every departure from its
+picture.
+
+### 4 · The mock-up
+
+Built in the real harness, from the real parts. A mock-up that approximates approves a
+screen that will not exist. Its code lives on a branch that never merges: there it may
+change the shared components and tokens, but it never types a value into the mock's own
+styles. "Nothing is built" in stage 6 means nothing merges.
+
+- **Render it** through the harness the profile names for the surface, so the frame, fonts,
+  tokens and theme are the shipped ones. Where the profile names no harness for a surface,
+  the session says so and stops before the first picture of it: the harness comes first,
+  as its own change the owner approves, and the profile names it when it lands. The host
+  application running a development build counts as a harness when the profile says how
+  each state is reached in it.
+- **Use the shared components** and their tokens.
+- **Every size the profile names for the surface, and every theme.**
+- **Real data:** the project's own records, in every script and direction it holds, and the
+  product's own strings — what the backend returns, or the client's copy as it ships —
+  never prettier copy. A sentence the product does not produce is not shown.
+- **Every state**:
+  - the normal list;
+  - filtered, and filtered to nothing: the empty list names which narrowing emptied it;
+  - a menu open;
+  - a dialog;
+  - loading;
+  - refresh in progress;
+  - a failed read, and a press that fails or gets no answer;
+  - empty;
+  - the backend down;
+  - the longest real text;
+  - each transitional status;
+  - the limit or paging case;
+  - a live tick: what the user selected, typed, focused or opened survives the redraw;
+  - the shortest height the profile names for the surface: the last element of the page can
+    be reached;
+  - every optional block absent at once: what was on either side of them is not left
+    touching;
+  - where the change moves *when* a sentence is said rather than its words, the same
+    instant before and after;
+  - where a page's words depend on something that can change while it is open, the page
+    left open across that change, as well as entered after it;
+  - every state the profile adds for its platform.
+- **Numbered markers** on the elements, and **one reference sheet**: marker · element ·
+  reference · class. Each image shows every size side by side.
+- Send the images to the owner, and post the sheet on the study record.
+
+**Closes when** every state is rendered at every size in every theme.
+
+### 5 · The critical review
+
+The session that drew the mock-up does not review it alone. An independent reviewer (a
+subagent given only the mock-up, the sheet, this skill and the project's profile) attacks
+it on every axis. It reports each finding as *must fix*, *should fix* or *optional*, the
+way the `review` skill does:
+
+1. **References.** Is each class true? Is anything claimed as S or T that is really the
+   proposal's own idea?
+2. **Values.** Do sizes, colours, radii and type come from the shared components and the
+   design system's tokens, or from the platform where the profile keeps a control native,
+   or were they typed?
+3. **Accessibility, measured.**
+   - Contrast computed from the drawn colours: 4.5:1 for text, 3:1 for icons and borders.
+   - Keyboard path and focus order.
+   - Menu and dialog keyboard models, and how each overlay closes: Escape, focus leaving
+     it, a press outside it, and a press on its own labels, which must not.
+   - Live regions, or the platform's equivalent, for changes.
+   - Touch targets.
+4. **States.** Is any state from stage 4 missing, the profile's included?
+5. **Honesty of the data.** Does every sentence and number exist in what the backend
+   returns? Does a state claim a cause it cannot know? Where a shared component draws a
+   record the row only matched, each field it shows is checked for whose it is.
+6. **The project's rules**: no control without its capability, and no control drawn for a
+   route or command that does not exist; one feature in one place; no silent failure; a
+   plan is not an approval.
+7. **Words.** Every string against the writing guide the profile names, and every count at
+   0, 1 and many.
+8. **The smallest size and every script.** Nothing that identifies a row is cut at the
+   smallest size the profile names for the surface. Bidirectional text holds.
+9. **Cost.** Requests added to the backend, polling, and anything that needs a backend
+   change or a release. A live page is also measured where it runs: what each tick
+   redraws, and the longest task it costs at the largest real list.
+10. **Collisions.** Open PRs, studies and issues on the same files or the same decision.
+11. **The project's own axes**: every check the profile adds.
+
+Every *must fix* and *should fix* returns the proposal to the stage it came from.
+
+**Closes when** a review returns none.
+
+### 6 · The owner's confirmation
+
+The owner sees:
+- the images;
+- the reference sheet;
+- the departures with their comparisons;
+- the review's result.
+
+The answer is recorded on the study record. **Nothing is built before it.** An interface
+question is not handed to the owner to answer; the study answers it from the sources, and
+the owner reviews the answer.
+
+### 7 · Building it
+
+- Size the build before the first edit. Over the `review` skill's split threshold it is
+  split into parts the owner approves, each a PR that merges on its own: assets and rules
+  first, then the page, then what narrows it.
+- Tests first, which fail on today's code:
+  - tests through the same harness, at every size;
+  - the contrast of every state colour;
+  - each control's route or command.
+- Then the change, using the shared components. Then break the fix on purpose and watch the
+  tests fail.
+- The gap and mandate rows from stage 3 land in the record of departures in the same PR.
+
+### 8 · The PR
+
+The body carries:
+- the reference table;
+- before and after images at every size;
+- the departures, each with its picture;
+- the review's result.
+
+It merges through the `review` skill's gate, like any other change.
+
+### 9 · Teaching this skill
+
+Each run ends by asking **what this skill missed**: a state nobody listed, an axis the review
+did not have, a source that should have been searched first. A lesson about this project
+goes into its profile, in the same PR — a state or a review check in the place the template
+gives it. A lesson that would hold in any project is recorded with the `skill-feedback`
+skill: this file is shared, and it changes only in its own repository.
