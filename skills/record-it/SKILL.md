@@ -1,0 +1,97 @@
+---
+name: record-it
+description: Where work is kept — the gh and git command for each kind of record and each kind of question. Use when recording a finding, a plan, a handover or progress; when asked what is open, in flight, or how many; and when digging for why a line exists, what an old requirement or decision number cited in a code comment means, or whether something was already decided.
+---
+
+# The tools, not the files
+
+**The project's half of this skill is `.claude/record-it-profile.md`, at the root of the
+repository the work is in. Read it before the first command.** It carries what this file
+cannot know — where the record lives, how the project records, and its legacy records —
+in the sections `profile-template.md` beside this file
+(`${CLAUDE_SKILL_DIR}/profile-template.md`) sets out. Where the profile puts the record in
+another repository, every command below takes that repository (`-R <owner>/<repo>`, or
+`GH_REPO=<owner>/<repo>` for `gh api`); where it names another tool, that tool's commands
+replace the table's.
+
+**A project with no profile keeps its record in its own repository's issues, by the
+defaults below.** Before trusting that, look at the repository's root and under `docs/`
+for a markdown backlog, plan or review: if there is one, the project has legacy records,
+and the session says so and builds the profile from the template.
+
+**Work is never recorded in a repository markdown file.** A finding, a plan, a handover
+and progress each have a home in the record, and every kind of question has a command. A
+markdown backlog, plan or review a project already has is a legacy record. What is still
+open in it is carried into the record first — an issue per item, or one issue listing
+them — and then nothing is added to it, and its profile says where it is.
+
+The commands are for a POSIX shell (bash, Git Bash). Windows PowerShell 5.1 strips a `"`
+inside a quoted argument, so there a `git log -S` or a phrase search that holds one
+matches something else without saying so.
+
+| need | use |
+|---|---|
+| the open work | `gh issue list --limit <above the total>` — see *Counting, not listing* |
+| record something you are not fixing now | `gh issue create`, one issue per finding unless the profile says otherwise |
+| hand over unfinished work | push the branch first, then `gh issue create` titled `HANDOVER <date> · <branch>: <what is left>`, naming the branch, its head SHA and the next step; the session that reads it closes it — unless the profile says otherwise |
+| a plan and its progress | a milestone — `gh api --paginate 'repos/:owner/:repo/milestones?state=all&per_page=100'` |
+| what is in flight | `gh pr list` |
+| the argument behind a change | `gh pr view <n>` — the argument is in the body, beside its diff |
+| why one line exists | the comment beside it, then `git log -S '<the line>'` |
+| what a legacy number means | where the profile says that kind of number lives, then its commits — see the second bullet below |
+| whether it was already decided | `gh pr list --state all --limit <above its count> --search '"<the phrase>"'`, then the same with `gh issue list` |
+
+## The three that are not obvious
+
+- **`git log -S '<the line>'`** finds the commit that introduced or removed a line, which
+  is how you reach the argument behind it. The comment beside the line comes first; the
+  PR that added it comes second.
+- **`git log -E --grep='(^|[^A-Za-z0-9])<the number>([^0-9]|$)'`** is the bridge from a
+  legacy number cited in a code comment to the commits that touched it. Bound the number
+  on both sides like that: a bare `--grep=A-23` also matches `XA-23` and `A-230`. Where
+  commits never named the number, the profile's route to the legacy record is the only
+  one.
+- **`gh pr list --state all --search`** answers "was this already decided", which is the
+  question that saves a session from re-litigating a closed argument. Quote a number or a
+  phrase inside the term, or GitHub matches its parts anywhere.
+
+## Counting, not listing
+
+**`gh issue list` and `gh pr list` stop at 30 rows or at `--limit N`, `gh api` stops at
+one page unless `--paginate`, and none of them says so.** A count taken from a list is a
+floor, never a total: it once reported 250 open issues against a real 520, and the wrong
+number reached a report before it was caught. The same cut hides the one match a search
+was run to find. For a total, ask for one:
+
+```bash
+gh api graphql -F owner='{owner}' -F name='{repo}' -f query='query($owner:String!,$name:String!){repository(owner:$owner,name:$name){issues(states:OPEN){totalCount} milestones(states:OPEN){totalCount}}}'
+```
+
+and for "how many match X", the search gh's own `--search` runs:
+
+```bash
+gh api graphql -F q='repo:{owner}/{repo} is:issue <X>' -f query='query($q:String!){search(query:$q,type:ISSUE_ADVANCED){issueCount}}'
+```
+
+(`is:pr` for pull requests). Use a list to enumerate, never to total — set its limit above
+the total you just fetched. A list that returns exactly its limit was cut: raise the
+limit and run it again.
+
+## The account behind the command
+
+- **A private repository the active token cannot see answers 404, not 403**, so a wrong
+  account reads as a deleted repository: `Repository not found`. Ask `gh auth status`
+  before believing it.
+- **Where more than one account is logged in, `gh auth switch` is global** and repoints
+  every other session, which then fails mid-run. Scope the account to one command instead
+  — `GH_TOKEN=$(gh auth token --user <the account that can see the repository>) gh …` —
+  which `gh` obeys over the active account. Every command is a new process, so put it in
+  front of each, and never park a token in a file to make it last.
+- **A scoped `GH_TOKEN` reaches `git` only through gh's credential helper.**
+  `git config --get-urlmatch credential.helper https://github.com` names the helper `git`
+  uses for github.com (`--get-all credential.helper` can hide it). If it is not gh's —
+  `gh auth setup-git` installs gh's — `git push` runs as the helper's own stored account,
+  whatever `GH_TOKEN` says.
+- **`gh` finds the repository from the current directory.** Outside a clone, pass
+  `-R <owner>/<repo>` to `gh issue` and `gh pr`, and set `GH_REPO=<owner>/<repo>` for
+  `gh api`.

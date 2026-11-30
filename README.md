@@ -5,6 +5,7 @@ changed the way code is changed — in a branch, with a review, and with a way b
 
 | skill | what it is |
 |---|---|
+| `record-it` | where work is kept: the command for each kind of record and each kind of question |
 | `review` | the four dimensions, the ranks, the merge gate and what a pass may spend |
 | `i-have-adhd` | how output is shaped, on request |
 | `skill-feedback` | how any session, in any project, records that a skill failed, went stale or is missing |
@@ -98,14 +99,17 @@ A signal with no event behind it is closed, and a rule with no event behind it i
 
 ## What belongs here, and what does not
 
-A skill belongs here when it would read the same in any repository. A skill whose
-substance is one project's paths, numbers or issue conventions belongs to that project —
-ScrapeX's `record-it` is the example, and it stays in ScrapeX.
+**Every skill lives here, and a project keeps only its profiles** — the owner's decision of
+2026-11-28, after a project's own `review` and the shared one shadowed each other (#3).
+Two homes for one skill are two writers.
 
-A skill that is *mostly* portable splits rather than moves: the portable half here, the
-project half as a profile the skill reads. `review` was split that way — measured at 18
-project-bound lines out of 127 — and its profile lives at `.claude/review-profile.md`
-inside ScrapeX.
+What is one project's — its paths, numbers, labels, legacy records — goes in that
+project's `.claude/<skill>-profile.md`, built from the `profile-template.md` beside the
+skill; the skill itself reads the same in any repository. `review` was split that way
+first, then `record-it`. A project's own copy of a skill is deleted last: only once the
+shared skill and the project's profile are both merged and the junction is live, or the
+project loses the skill in between. The same change points any guard of the project's
+that names the copy at the profile instead.
 
 ## The guards
 
