@@ -7,7 +7,7 @@ changed the way code is changed — in a branch, with a review, and with a way b
 |---|---|
 | `record-it` | where work is kept: the command for each kind of record and each kind of question |
 | `review` | the four dimensions, the ranks, the merge gate and what a pass may spend |
-| `i-have-adhd` | how output is shaped, on request |
+| `design-the-experience` | how anything a user sees or does is designed before it is built: the base, its departures, the mock-up and its review |
 | `skill-feedback` | how any session, in any project, records that a skill failed, went stale or is missing |
 
 ## How it reaches the projects
