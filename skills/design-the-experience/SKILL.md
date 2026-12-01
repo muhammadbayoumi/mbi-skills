@@ -166,6 +166,9 @@ styles. "Nothing is built" in stage 6 means nothing merges.
     instant before and after;
   - where a page's words depend on something that can change while it is open, the page
     left open across that change, as well as entered after it;
+  - every answer that can arrive after the page stopped waiting for it, and our own code
+    failing while it handles one: each is drawn as the same answer on time would be, and
+    focus lands on a control that is still there;
   - every state the profile adds for its platform.
 - **Numbered markers** on the elements, and **one reference sheet**: marker · element ·
   reference · class. Each image shows every size side by side.
@@ -233,7 +236,10 @@ the owner reviews the answer.
 - Tests first, which fail on today's code:
   - tests through the same harness, at every size;
   - the contrast of every state colour;
-  - each control's route or command.
+  - each control's route or command;
+  - a state read while a request is in flight holds the request until the test releases
+    it, with the pointer off the control: a timer lets a fast machine finish first, and
+    hover brings back the style the test reads.
 - Then the change, using the shared components. Then break the fix on purpose and watch the
   tests fail.
 - The gap and mandate rows from stage 3 land in the record of departures in the same PR.
