@@ -24,6 +24,15 @@ remove. **The link is per machine and nothing recreates it** — a clone with no
 is a repository of skills that no project can see, which is how this one sat after a
 move to a new machine, until it was noticed on 2026-11-26.
 
+**Claude Code writes into that folder too.** A terminal session signed in with a
+claude.ai account downloads the account's skills into `~/.claude/skills/synced/`
+(`"syncClaudeAiSkills": false` in user settings turns it off). Through the junction that
+is `skills/synced/` here, which git and the guards ignore (#16). Before the link exists,
+the same download makes `~/.claude/skills` a real folder, and both lines above fail on
+it. Only when `dir /a "%USERPROFILE%\.claude"` lists `skills` as `<DIR>`, not
+`<JUNCTION>`, and it holds nothing but `synced`: `cmd /c rmdir /s /q` it and make the link;
+the next session downloads it again. Anything else, stop and look.
+
 No admin rights are needed, and the loader follows it — measured on 2026-09-18 by
 junctioning a probe skill in and watching it appear in the session's skill list.
 
@@ -116,8 +125,8 @@ that names the copy at the profile instead.
 `tests/test_skills.py`, run by CI on every push and pull request, over the shared skills
 and this repository's own: no BOM, front matter that parses and carries `name` and
 `description`, a name that matches its directory, no `file:line`, no path inside one
-machine's user profile anywhere in the repository, and a floor under each glob so an
-empty one cannot pass the file silently.
+machine's user profile anywhere in the repository, git ignoring `skills/synced/`, and a
+floor under each glob so an empty one cannot pass the file silently.
 
 Locally it is `python -m pytest tests/ -q`, after `python -m pip install pytest` on a
 machine that has never run it. `tools/break_guards.py` breaks each guard on purpose and

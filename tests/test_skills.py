@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import pathlib
 import re
+import subprocess
 
 import pytest
 
@@ -163,13 +164,18 @@ def test_no_skill_cites_a_file_and_line(skill: pathlib.Path):
 SEP = r"(?:\\{1,2}|/)"
 MACHINE_PATH = re.compile(rf"(?:[A-Za-z]:|/[a-z]){SEP}Users{SEP}[\w.\-]+{SEP}")
 SKIPPED = {".git", "worktrees", "__pycache__", ".pytest_cache"}
+# Claude Code downloads the account's claude.ai skills into `~/.claude/skills/synced/`
+# (its skills docs, read 2026-12-01), and through the junction that is this folder.
+# Anthropic's text, rewritten by every sync: not this repository's to guard or commit.
+SYNCED = ("skills", "synced")
 
 
 def carried_text():
     """Every file here that reads as text, with its text. Not a glob over extensions:
     the path this guard was written for sat in a tool, not in a skill."""
     for path in sorted(ROOT.rglob("*")):
-        if not path.is_file() or SKIPPED & set(path.relative_to(ROOT).parts):
+        parts = path.relative_to(ROOT).parts
+        if not path.is_file() or SKIPPED & set(parts) or parts[:2] == SYNCED:
             continue
         try:
             yield path, path.read_text(encoding="utf-8")
@@ -193,3 +199,14 @@ def test_nothing_here_names_a_path_on_one_machine():
     assert not found, (
         f"{found}: a path inside one machine's user profile. Say ~ or %USERPROFILE%, "
         f"or resolve it from the file's own location.")
+
+
+def test_git_ignores_what_claude_code_syncs_into_the_junction():
+    """THE JUNCTION MAKES THIS POSSIBLE (#16). Claude Code writes into the linked folder
+    on its own, so a sync puts Anthropic's skills in this tree, and one `git add -A`
+    would make them this repository's, to be overwritten by the next sync."""
+    probe = "/".join(SYNCED) + "/any-skill/SKILL.md"
+    r = subprocess.run(["git", "check-ignore", "-q", probe], cwd=ROOT)
+    assert r.returncode == 0, (
+        f"git does not ignore {probe} (check-ignore exit {r.returncode}); keep "
+        f"`skills/synced/` in .gitignore")
