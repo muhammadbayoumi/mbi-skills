@@ -77,6 +77,14 @@ own_target.write_bytes(b"\xef\xbb\xbf" + own_original)
 cases.append(("a UTF-8 BOM on this repository's own skill", *run()))
 own_target.write_bytes(own_original)
 
+# 8. git stops ignoring the folder Claude Code syncs claude.ai skills into (#16)
+gitignore = ROOT / ".gitignore"
+gitignore_original = gitignore.read_bytes()
+gitignore.write_bytes(b"".join(line for line in gitignore_original.splitlines(True)
+                               if line.strip() != b"skills/synced/"))
+cases.append(("`skills/synced/` dropped from .gitignore", *run()))
+gitignore.write_bytes(gitignore_original)
+
 for what, code, failed in cases:
     print(f"  break: {what}")
     print(f"    exit={code}  caught by: {', '.join(failed) or 'NOTHING — THE GUARD IS BLIND'}")
@@ -85,4 +93,4 @@ code, failed = run()
 print(f"\nrestored: exit={code}, failures={failed or 'none'}")
 print("bytes identical to the original:",
       TARGET.read_bytes() == original and own_target.read_bytes() == own_original
-      and not planted.exists())
+      and gitignore.read_bytes() == gitignore_original and not planted.exists())
