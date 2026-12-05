@@ -11,8 +11,6 @@ changed the way code is changed — in a branch, with a review, and with a way b
 | `diagnosing-bugs` | how a bug is diagnosed before it is fixed: a loop that goes red on the symptom, hypotheses that predict, and a stop for the owner's word |
 | `skill-feedback` | how any session, in any project, records that a skill failed, went stale or is missing |
 
-`CREDITS.md` names the work a skill here was adapted from, with its licence notice.
-
 The owner reads [`skills.ar.md`](skills.ar.md): one Arabic page with a section for every
 skill here, this repository's own included. A change that adds, renames or removes a
 skill, or changes what one does, changes its section in the same PR. A guard refuses the

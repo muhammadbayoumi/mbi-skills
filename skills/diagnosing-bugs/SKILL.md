@@ -130,5 +130,4 @@ replaced with `<REDACTED>`. A loop reads credentials from the environment, never
 anything it prints. Quote only the lines that carry the signal: a captured request
 carries its authorisation header.
 
-<!-- Adapted from `skills/engineering/diagnosing-bugs` in mattpocock/skills (MIT). The
-     notice and what was carried over are in CREDITS.md at the root of mbi-skills. -->
+<!-- Adapted from `skills/engineering/diagnosing-bugs` in mattpocock/skills (MIT). -->
