@@ -204,7 +204,9 @@ to review — the same answer the line-count rule already gives.
 
 Documentation-only changes are exempt — **except the rules document, every `SKILL.md` and
 every `.claude/<skill>-profile.md`**. Those are rules a session obeys, not documentation, and
-deleting one is a change to them. Each takes one pass, not the loop, and the pass asks:
+deleting one is a change to them. Their lines are not counted in the table above: whatever
+their size, they take one pass, not the loop. That pass is the merging session's own read
+up to 50 lines and one reviewer above that, and it asks:
 - does the edit weaken a control?
 - does each added line earn its place by changing what a session does?
 - does each removed rule still live where a session will read it?
