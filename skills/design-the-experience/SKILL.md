@@ -67,6 +67,25 @@ Each stage closes before the next opens. The record of each lives where the prof
 a study is recorded; nothing is recorded in a repository file but the record of departures
 and the profile.
 
+**The short path.** A change to copy, or to a value, inside a design that is already
+approved runs three steps in place of stages 2 to 6, and only when it adds no new state,
+no new flow, no new control and no new layout. Approved means the owner's confirmation
+is recorded on the design's study record: a page with none, however long it has shipped,
+takes every stage. These limits are the owner's: a change that goes past any of them, or
+might, takes every stage.
+
+1. **Intake**, as stage 1, naming the approved study the change sits inside.
+2. **The words and every state it touches.** Each changed string is read against the
+   writing guide the profile names, at 0, 1 and many where it counts. Each state where the
+   change shows is drawn before and after, through the harness, at every size the profile
+   names for the surface, with the longest real text, every script, and the contrast of
+   each changed colour computed. A value the design system does not hold is a departure:
+   it is shown side by side as the base requires, and the PR adds its mandate row.
+3. **The owner's confirmation** of those pictures, recorded on that study's record.
+   Nothing is built before it.
+
+Stages 7 and 8 then run as written, and the PR carries the same pictures.
+
 ### 1 · Intake
 
 - Name the page or flow, and read its study record and everything it links.
