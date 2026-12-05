@@ -129,5 +129,3 @@ Commands, outputs and captured artifacts are shown, so **every secret is cut fir
 replaced with `<REDACTED>`. A loop reads credentials from the environment, never from
 anything it prints. Quote only the lines that carry the signal: a captured request
 carries its authorisation header.
-
-<!-- Adapted from `skills/engineering/diagnosing-bugs` in mattpocock/skills (MIT). -->
