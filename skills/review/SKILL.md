@@ -202,6 +202,9 @@ are listed in its verdict.
 **Eight agents is the ceiling for one PR.** Needing more is evidence the change is too big
 to review — the same answer the line-count rule already gives.
 
-Documentation-only changes are exempt — **except the rules document and the review profile**,
-which take one pass, not the loop, asking whether the edit weakens a control and whether
-each added line earns its place by changing what a session does.
+Documentation-only changes are exempt — **except the rules document, every `SKILL.md` and
+every `.claude/<skill>-profile.md`**. Those are rules a session obeys, not documentation, and
+deleting one is a change to them. Each takes one pass, not the loop, and the pass asks:
+- does the edit weaken a control?
+- does each added line earn its place by changing what a session does?
+- does each removed rule still live where a session will read it?
