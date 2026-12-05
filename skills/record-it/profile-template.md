@@ -32,9 +32,11 @@ record can quote nothing a stranger should not see.*
 ## 2. How this project records
 
 *Where it departs from the skill's defaults, and nothing more: what a milestone stands for
-here (a plan, a handover, a queue waiting on the owner), what each label family means and
-when a session applies one, whether findings are separate issues or items inside a
-tracking issue, how a handover is titled and closed. "None — the skill's defaults" when it
+here (a plan, a handover, a queue waiting on the owner), the form the owner's approval of
+a plan takes, so an approved plan is told apart from one that is only recorded (a label,
+the owner's own comment, a milestone), what each label family means and when a session
+applies one, whether findings are separate issues or items inside a tracking issue, how a
+handover is titled and closed. "None — the skill's defaults" when it
 does not depart.*
 
 ## 3. Legacy records
