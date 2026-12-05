@@ -41,6 +41,14 @@ matches something else without saying so.
 | what a legacy number means | where the profile says that kind of number lives, then its commits — see the second bullet below |
 | whether it was already decided | `gh pr list --state all --limit <above its count> --search '"<the phrase>"'`, then the same with `gh issue list` |
 
+**A plan says what done means and what is out of scope**, and each done criterion is false
+at the commit the work starts from: one already true there proves nothing. A plan is
+approved only where the record holds the owner's word on it: in the form the profile
+names, or else their own words quoted. **The owner's words that set a requirement go into
+the record word for word, with their date** — in the issue, or in the PR where there is
+no issue — because the review judges the change against them, and no reviewer can read
+the conversation they were said in.
+
 ## The three that are not obvious
 
 - **`git log -S '<the line>'`** finds the commit that introduced or removed a line, which

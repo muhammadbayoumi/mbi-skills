@@ -15,7 +15,8 @@ unsaid, the performance dimension judges against nothing and comes back clean.
 
 The trunk is the branch pull requests merge into; the commands below write `main`.
 
-Four dimensions, and every review covers all four:
+Five dimensions, and every review covers all five: a dimension the table in *What a pass
+may spend* gives no reviewer is the merging session's own.
 
 - **architecture** — boundaries, coupling, data flow, bottlenecks, single points of
   failure, the security surface. Name the controls you opened the lines for: the
@@ -34,6 +35,15 @@ Four dimensions, and every review covers all four:
   one, so it waits, with a bound, for the expected value instead.
 - **performance** — N+1 and query patterns, memory, caching, slow paths. Judge against
   the profile's real scale, never a fixture.
+- **requirements** — whether the change does what was asked: all of it, and nothing
+  nobody asked for. Judge it against the source of the request, never the PR body's
+  account of it, which carries any misreading with it. The source is an approved plan
+  (record-it says how one is told apart), or the owner's own words, word for word, where
+  they are recorded or in the conversation they were said in. A reviewer cannot read
+  another session's conversation, so the merging session hands it the source, never its
+  own summary. Name the words the change departs from and each done criterion it leaves
+  false. A departure is fixed or put to the owner, never accepted for them. A change with
+  no source to judge against is reported unchecked, never clean, and put to the owner too.
 
 Rank every finding **must fix** · **should fix** · **optional** · **not an issue**, and
 **report nothing rather than pad it**. A padded review spends a pass and teaches the next
@@ -79,9 +89,9 @@ One dimension at a time, stopping after each for their word. Per issue:
    launched at a head whose CI then goes red bought nothing.
 3. **An adversary attacks what they returned.** It opens every cited `file:line`, kills
    what the line does not support, demands a demonstration for every must fix, and then
-   reads the change cold to find what all four walked past. It records **every kill with
-   its reason** — its own success metric is killing findings, so the kill list is the
-   only record of its false negatives. A finding that something is unused, dead or has
+   reads the change cold to find what every reviewer walked past. It records **every kill
+   with its reason** — its own success metric is killing findings, so the kill list is
+   the only record of its false negatives. A finding that something is unused, dead or has
    no caller is believed only after a search of the whole tree — every surface the
    profile names, the authored sources and their generated copies, and the later
    branches of a stack — because a reviewer reads the files around the diff, and the
@@ -177,8 +187,8 @@ the whole distance between a pass and eight green mutations that measured nothin
 |---|---|
 | ≤ 50 | **none** — read it and run the mutations yourself |
 | 51–200 | 1–2, the dimensions the diff actually touches |
-| 201–600 | 4, one per dimension |
-| 601–1000 | 4, plus one adversary per **surviving** finding |
+| 201–600 | 5, one per dimension |
+| 601–1000 | 5, plus one adversary per **surviving** finding |
 | > 1000 | split first, by the rule above |
 
 **The table sizes the fan-out and nothing else.** Steps 0 and 1 — the record, the twin
@@ -200,13 +210,15 @@ are listed in its verdict.
 **After a fix, re-run the dimension whose file changed**, not the panel.
 
 **Eight agents is the ceiling for one PR.** Needing more is evidence the change is too big
-to review — the same answer the line-count rule already gives.
+to review — the same answer the line-count rule already gives. At 601–1000 lines it leaves
+three adversaries, and more surviving findings than that are shared among the three.
 
 Documentation-only changes are exempt — **except the rules document, every `SKILL.md` and
 every `.claude/<skill>-profile.md`**. Those are rules a session obeys, not documentation, and
 deleting one is a change to them. Their lines are not counted in the table above: whatever
 their size, they take one pass, not the loop. That pass is the merging session's own read
 up to 50 lines and one reviewer above that, and it asks:
+- does it do what its source asked, and nothing else?
 - does the edit weaken a control?
 - does each added line earn its place by changing what a session does?
 - does each removed rule still live where a session will read it?
