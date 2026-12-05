@@ -10,6 +10,11 @@ changed the way code is changed — in a branch, with a review, and with a way b
 | `design-the-experience` | how anything a user sees or does is designed before it is built: the base, its departures, the mock-up and its review |
 | `skill-feedback` | how any session, in any project, records that a skill failed, went stale or is missing |
 
+The owner reads [`skills.ar.md`](skills.ar.md): one Arabic page with a section for every
+skill here, this repository's own included. A change that adds, renames or removes a
+skill, or changes what one does, changes its section in the same PR. A guard refuses the
+first three when they leave the page behind; the fourth rests on the review.
+
 ## How it reaches the projects
 
 One clone, and `~/.claude/skills` is a **directory junction** into `skills/` here:
@@ -125,8 +130,9 @@ that names the copy at the profile instead.
 `tests/test_skills.py`, run by CI on every push and pull request, over the shared skills
 and this repository's own: no BOM, front matter that parses and carries `name` and
 `description`, a name that matches its directory, no `file:line`, no path inside one
-machine's user profile anywhere in the repository, git ignoring `skills/synced/`, and a
-floor under each glob so an empty one cannot pass the file silently.
+machine's user profile anywhere in the repository, git ignoring `skills/synced/`, a
+section of `skills.ar.md` for each skill and for no other, and a floor under each glob so
+an empty one cannot pass the file silently.
 
 Locally it is `python -m pytest tests/ -q`, after `python -m pip install pytest` on a
 machine that has never run it. `tools/break_guards.py` breaks each guard on purpose and

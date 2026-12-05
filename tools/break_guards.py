@@ -1,5 +1,6 @@
 """Break each guard in mbi-skills on purpose and record which test catches it."""
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -85,6 +86,22 @@ gitignore.write_bytes(b"".join(line for line in gitignore_original.splitlines(Tr
 cases.append(("`skills/synced/` dropped from .gitignore", *run()))
 gitignore.write_bytes(gitignore_original)
 
+# 9-11. the Arabic page (#23): a skill's section gone, a section whose skill is gone, and
+# a section missing one of its three parts. Each break trips one direction of the guard.
+guide = ROOT / "skills.ar.md"
+guide_original = guide.read_bytes()
+guide_text = guide_original.decode("utf-8")
+guide.write_bytes(re.sub(r"^## `record-it`.*?(?=^## `)", "", guide_text,
+                         count=1, flags=re.S | re.M).encode("utf-8"))
+cases.append(("the `record-it` section dropped from skills.ar.md", *run()))
+guide.write_bytes(guide_original + "\n## `retired-skill`\n\n**ماذا تفعل:** -\n"
+                  "**متى تستخدم:** -\n**كيف تعرف أنها نجحت:** -\n".encode("utf-8"))
+cases.append(("a section for a skill that does not exist", *run()))
+guide.write_bytes(guide_text.replace("**كيف تعرف أنها نجحت:**", "**النتيجة:**", 1)
+                  .encode("utf-8"))
+cases.append(("a section without its how-to-tell-it-worked part", *run()))
+guide.write_bytes(guide_original)
+
 for what, code, failed in cases:
     print(f"  break: {what}")
     print(f"    exit={code}  caught by: {', '.join(failed) or 'NOTHING — THE GUARD IS BLIND'}")
@@ -93,4 +110,5 @@ code, failed = run()
 print(f"\nrestored: exit={code}, failures={failed or 'none'}")
 print("bytes identical to the original:",
       TARGET.read_bytes() == original and own_target.read_bytes() == own_original
-      and gitignore.read_bytes() == gitignore_original and not planted.exists())
+      and gitignore.read_bytes() == gitignore_original and not planted.exists()
+      and guide.read_bytes() == guide_original)

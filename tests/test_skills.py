@@ -201,6 +201,31 @@ def test_nothing_here_names_a_path_on_one_machine():
         f"or resolve it from the file's own location.")
 
 
+# ONE ARABIC PAGE FOR EVERY SKILL (#23). The owner reads Arabic and chose, on 2026-12-01,
+# one page with a section per skill, so there is one place to keep current. A section is
+# headed by the skill's name and holds the three things the owner asked for.
+GUIDE = ROOT / "skills.ar.md"
+GUIDE_SECTION = re.compile(r"^## `([\w\-]+)`[ \t]*$", re.M)
+GUIDE_PARTS = ("**ماذا تفعل:**", "**متى تستخدم:**", "**كيف تعرف أنها نجحت:**")
+
+
+def test_the_arabic_page_has_a_whole_section_for_each_skill_and_no_other():
+    """A skill added or renamed without its section, or a section left behind by a
+    skill that is gone, would leave the owner reading about skills that are not the
+    ones every session runs."""
+    text = GUIDE.read_text(encoding="utf-8")
+    headings = GUIDE_SECTION.findall(text)
+    names = sorted(skill.parent.name for skill in SKILLS)
+    assert sorted(headings) == names, (
+        f"{GUIDE.name} has sections {sorted(headings)}, and the skills here are "
+        f"{names}; each skill needs exactly one section, and a section needs its skill")
+    for name, body in zip(headings, GUIDE_SECTION.split(text)[2::2]):
+        missing = [part for part in GUIDE_PARTS if part not in body]
+        assert not missing, (
+            f"the `{name}` section of {GUIDE.name} has no {missing}; each section says "
+            f"what the skill does, when it is used, and how to tell it worked")
+
+
 def test_git_ignores_what_claude_code_syncs_into_the_junction():
     """THE JUNCTION MAKES THIS POSSIBLE (#16). Claude Code writes into the linked folder
     on its own, so a sync puts Anthropic's skills in this tree, and one `git add -A`
