@@ -80,7 +80,8 @@ might, takes every stage.
    change shows is drawn before and after, through the harness, at every size the profile
    names for the surface, with the longest real text, every script, and the contrast of
    each changed colour computed. A value the design system does not hold is a departure:
-   it is shown side by side as the base requires, and the PR adds its mandate row.
+   it is shown side by side as the base requires, and its mandate row lands as stage 7
+   says.
 3. **The owner's confirmation** of those pictures, recorded on that study's record.
    Nothing is built before it.
 
@@ -130,9 +131,9 @@ shown:
 - **A gap** gets a source the profile's gap rule allows, cited with the reason it was
   chosen. Where the profile sets no gap rule: a widely followed official source — W3C
   (WCAG, WAI-ARIA, APG, CSS), ECMA-402, the platform's own guidance the profile names — or
-  a published design system for vocabulary only. The PR that builds it adds the gap row.
+  a published design system for vocabulary only. Its gap row lands as stage 7 says.
 - **The owner's preference, or a study-backed proposal**, gets the side-by-side comparison
-  described above. The PR that builds it adds the mandate row.
+  described above. Its mandate row lands as stage 7 says.
 - **An N that is a capability the backend lacks** is not a design gap. It goes to the owner
   as a decision, with the options and the measured cost of each, and the study waits for
   the answer.
@@ -265,7 +266,9 @@ the owner reviews the answer.
     hover brings back the style the test reads.
 - Then the change, using the shared components. Then break the fix on purpose and watch the
   tests fail.
-- The gap and mandate rows from stage 3 land in the record of departures in the same PR.
+- The gap and mandate rows from stage 3 land in the record of departures through this PR.
+  Where the profile puts that record in another repository, they land through a PR there
+  that links this one and merges before it.
 
 ### 8 · The PR
 
