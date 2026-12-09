@@ -91,4 +91,5 @@ example, user-facing text read against the project's writing guide.*
 
 *Suites the main test runner never reaches, browser or integration tiers that a local
 green does not run, and anything else that makes a tests verdict cover less than it
-sounds like.*
+sounds like. Where a failure of the project's UI code opens a modal dialog, how a mutant
+of that code runs on a desktop of its own, with a kill timeout.*
