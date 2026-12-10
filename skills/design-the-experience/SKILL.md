@@ -1,6 +1,6 @@
 ---
 name: design-the-experience
-description: How anything a user sees or does in a product is designed before it is built — a page, a control, a state, a sentence, the steps of a task. The project's design system at its pin is the base; every element is mapped to it, every departure is shown to the owner side by side, the proposal passes a critical review, and only then is it built and opened as a PR. Use before changing any screen, page, panel, dialog, menu or ribbon, before writing interface copy, and whenever a design or UI review is asked for.
+description: How anything a user sees or does in a product is designed before it is built — a page, a control, a state, a sentence, the steps of a task. The project's design system at its pin is the base; every element is mapped to it, every departure is shown to the owner side by side, the proposal passes a critical review, and only then is it built and opened as a PR. Use before changing any screen, page, panel, dialog, menu or ribbon, or drawing a new one, a mock-up included; before writing interface copy; and whenever a design or UI review is asked for.
 ---
 
 # Designing what the user sees and does

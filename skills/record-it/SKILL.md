@@ -1,6 +1,6 @@
 ---
 name: record-it
-description: Where work is kept — the gh and git command for each kind of record and each kind of question. Use when recording a finding, a plan, a handover or progress; when asked what is open, in flight, or how many; and when digging for why a line exists, what an old requirement or decision number cited in a code comment means, or whether something was already decided.
+description: Where work is kept — the gh and git command for each kind of record and each kind of question. Use when recording a finding, a plan, a handover or progress; when asked what is open, in flight, or how many («عاوز اعرف اى open»); and when digging for why a line exists, what an old requirement or decision number cited in a code comment means, or whether something was already decided.
 ---
 
 # The tools, not the files
