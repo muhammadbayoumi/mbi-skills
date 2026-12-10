@@ -47,8 +47,10 @@ rules document, which an R row cites.*
 and for each: who uses it (where the owner is the only user, say so); the harness that
 renders a mock-up from the shipped parts — or the host application running a development
 build, with how each state is reached in it — or "None" with the reason; and the shared
-components and tokens it must use, by their authored files. What "the backend" and "a
-release" are here.*
+components and tokens it must use, by their authored files. For the host application:
+how a script reads what it shows without a picture, such as its accessibility tree, and
+the widths where it folds the product's parts, with the change they were last measured
+at. What "the backend" and "a release" are here.*
 
 *Where the design system is written for another platform: which native controls stay
 native, and how elements are translated as the platform imposes. Where the project draws
