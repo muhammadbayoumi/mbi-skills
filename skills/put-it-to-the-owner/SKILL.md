@@ -1,0 +1,81 @@
+---
+name: put-it-to-the-owner
+description: How an open decision goes to the owner — as choices, the recommended one first with its reason and its source, each saying with numbers what the output becomes; a choice the owner has to see is drawn first, on a page built from the project's own model, every number asserted and the layout checked by script; then it is asked with the question tool, and the answer is recorded word for word. Use before putting any open question to the owner; when the owner asks for the open questions as choices («اعرضها باختيارات», «الاختيار الموصى»); and when they cannot follow the choices («فهمنى بمثال artifact»).
+---
+
+# Putting a decision to the owner
+
+**The project's half of this skill is `.claude/put-it-to-the-owner-profile.md`, at the root
+of the repository the work is in. Read it before the first page.** It names the model a
+page is built from, the drawing kinds, the drawing style, and where pages go. Its sections
+are set out once, in `profile-template.md` beside this file
+(`${CLAUDE_SKILL_DIR}/profile-template.md`). **A project with no profile is served on what
+is here, and the session says so**: it names the model it built the page from, and offers
+to build the profile from the template.
+
+**The owner chooses from what they can see, and every number they see comes from the
+project.** On 2026-12-09 the owner asked for every open question as choices, with the
+recommended one marked: «كمل واى اسئلة معلقة اعرضها باختيارات وضع الاختيار الموصى». Four
+engineering questions then went to them as text with choices, and they answered «انا مش
+فاهم الاختيارات فهمنى بمثال artifact». From then on each engineering choice went to them
+as a page drawn from the project's own model, and they answered every question put to
+them that way.
+
+## Every open question, as choices
+
+Every open question goes to the owner as choices.
+
+- **The recommended choice comes first, with its reason.**
+- **Each choice says, with numbers, what the output becomes**: the bars, the widths, the
+  counts, the warnings it gives. Its name alone says nothing the owner can weigh.
+- **The source of each recommendation is cited**: the clause, the project's rule, a
+  measurement, the owner's earlier answer. A recommendation that no source settles is
+  marked as the session's own.
+
+## A choice the owner has to see is drawn first
+
+An engineering choice, a layout, or anything with dimensions gets a drawn page before the
+question is asked, and so does any choice the owner says they cannot follow. Each option
+is drawn side by side, in the drawing kinds and the style the profile names: for
+reinforcement, an elevation, sections and a bar schedule; for a UI, windows to scale.
+
+- **Built from the project's own model, never from typed numbers.** The builder imports
+  the model the way the profile says, and computes every number from it. For an option
+  the model does not hold yet, the builder patches the model in memory; the model's file
+  does not change before the owner has chosen.
+- **Checked by its builder.** The builder asserts every number the page shows against
+  the model. It writes no page while a number differs from the model, or while a number
+  stands on the page with nothing tying it to the model.
+- **Checked for layout by script, not by looking at screenshots.** When the page loads,
+  a bounding-box pass runs over every drawing. It marks each label that overlaps another
+  or runs past the edge of its drawing, and reports them as text. The session reads that
+  report through the browser's JavaScript tool, and the page goes to the owner only when
+  it reports none. The pass was added on 2026-12-09, after two level labels were found
+  overlapping on an elevation.
+- **The session looks at the rendered page once**, before it is published. The script
+  measures boxes; it cannot tell whether the drawing shows what the question asks.
+
+`builder/` beside this file (`${CLAUDE_SKILL_DIR}/builder/`) is the skeleton: the page
+template, in light and dark; `build.py`, which imports the model, computes each option,
+asserts each number shown, writes the page, and prints each option's line for the
+question from the same numbers; and the overlap check the page runs on load. A page
+starts as a copy of that folder, in the place the profile says pages go.
+
+## Asking
+
+The session publishes the page and gives its link. Then it asks with its question tool:
+the recommended option first and marked as recommended, each option with its numbers, and
+each pointing at its section of the page, so the owner reads every choice beside its
+drawing. A question that needs no page is asked the same way, without one.
+
+## Recording
+
+The answer goes on the record of the study the question belongs to, word for word, with
+its date, as `record-it` says. The page and its builder are kept as `record-it` says.
+
+## What is not put to the owner
+
+- **A question the sources settle.** The session answers it from them, and cites them
+  instead of asking.
+- **A departure from the design system.** It goes through `design-the-experience`, which
+  shows it to the owner side by side in its own way.

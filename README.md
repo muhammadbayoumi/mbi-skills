@@ -9,6 +9,7 @@ changed the way code is changed — in a branch, with a review, and with a way b
 | `review` | the five dimensions, the ranks, the merge gate and what a pass may spend |
 | `design-the-experience` | how anything a user sees or does is designed before it is built: the base, its departures, the mock-up and its review |
 | `diagnosing-bugs` | how a bug is diagnosed before it is fixed: a loop that goes red on the symptom, hypotheses that predict, and a stop for the owner's word |
+| `put-it-to-the-owner` | how an open decision goes to the owner: as choices, the recommended one first; a page drawn from the project's model first where the choice has to be seen; and the answer on the record |
 | `skill-feedback` | how any session, in any project, records that a skill failed, went stale or is missing |
 
 The owner reads [`skills.ar.md`](skills.ar.md): one Arabic page with a section for every
