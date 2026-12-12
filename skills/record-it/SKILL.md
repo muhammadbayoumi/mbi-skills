@@ -74,8 +74,9 @@ because the page is its evidence. Before the commit, the page and its files are 
 for personal data, for the owner's screenshots and for copyrighted material. A page that
 fails stays private, and the record says so and why. The files come from the disk where
 the session rendered them, and are never fetched back through a tool that shows each
-image: such a tool once showed a session 548 images only so they could be copied. The
-commit goes to the profile's docs branch through `commit_to_branch.py` beside this file
+image: such a tool once showed a session 548 images only so they could be copied. Where
+they are no longer on disk, the record names the files that are missing, and fetching
+them is the owner's call. The commit goes to the profile's docs branch through `commit_to_branch.py` beside this file
 (`python "${CLAUDE_SKILL_DIR}/commit_to_branch.py" --help`), so the session's worktree is
 never touched; made by hand, the same commit once pushed an emptied file.
 
