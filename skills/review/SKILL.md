@@ -207,6 +207,13 @@ when it is spent.** A mutation pass has no natural end and will run for hours; o
 overruns is asked to report its results so far, never restarted, and its unrun mutations
 are listed in its verdict.
 
+**No mutation raises a window on the owner's screen.** A mutant of UI code whose failure
+opens a modal dialog, such as WinForms' unhandled-exception box, holds the test until a
+person answers it. On the owner's desktop it also interrupts them: one pass on 2026-12-06
+put eight such dialogs there. Run these mutants on a desktop of their own, with a kill
+timeout, the way the profile describes. Where the profile describes none, list each one
+as not run, with the reason.
+
 **After a fix, re-run the dimension whose file changed**, not the panel.
 
 **Eight agents is the ceiling for one PR.** Needing more is evidence the change is too big
