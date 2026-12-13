@@ -58,6 +58,12 @@ hides what the option does to the page. Where an option shortens text, a second 
 shows where the full text appears: the tooltip open, the log expanded. The owner must be
 able to read every word before choosing.
 
+**A name or an icon is the owner's to choose**, on every path, the short one included: a
+product's, a module's or a command's name, and the icon beside it. It goes to them as three
+options, each drawn in place as a comparison is, the recommended one first with its reason.
+A name and an icon that a session picked and showed as done were struck on 2026-12-09: the
+owner asked for three of each instead.
+
 Nothing is final. When the pin moves, or the design system changes a rule, every departure
 that rested on the old rule is re-opened and shown again.
 
@@ -248,9 +254,10 @@ The owner sees:
 - the departures with their comparisons;
 - the review's result.
 
-The answer is recorded on the study record. **Nothing is built before it.** An interface
-question is not handed to the owner to answer; the study answers it from the sources, and
-the owner reviews the answer.
+The answer is recorded on the study record. **Nothing is built before it.** A question of
+how the interface behaves is not handed to the owner to answer; the study answers it from
+the sources, and the owner reviews the answer. A name or an icon is the owner's, as the
+base says.
 
 ### 7 · Building it
 
