@@ -70,6 +70,10 @@ About N lines of code and M of tests.
   only, or U+0020 and U+00A0, and what a tab or a line break does. Measured on
   2026-12-13: a task said "spaces" and "digits", the builder chose for itself, and every
   finding of the review that followed came from those two words, not from the builder.
+- **Name every invisible or non-ASCII character by its code point, and ask for it in the
+  code the same way** (`chr(0xA0)` in Python), never as the character itself. Measured on
+  2026-12-13: GLM wrote a literal U+00A0 into the source, then spent 15 of its 43 edits on
+  changes that came out identical, and built a backslash from `chr(92)`.
 - **Name the check exactly as this repository runs it.** The builder runs it before it
   pushes, and CI runs it after.
 - **Say what is out of scope,** or a diligent builder adds it.
@@ -121,6 +125,10 @@ When the owner asks for it («راجع PR <N>»):
      **should fix**. A finding with no line goes in the summary.
    - An **optional** becomes an issue, as `review` says. The summary links it, and the
      builder is not asked to fix it in this PR.
+   - Each comment asks for the change and the test that proves it, and leaves out how the
+     reviewer found it. Measured on 2026-12-13: a summary that said the reviewer had traced
+     mutants by hand got a builder that wrote a mutation harness of its own, and its round
+     ran out of turns before it made a single commit.
 3. **The summary opens with the counts and the SHA,** like "must fix 1 · should fix 2 at
    `<sha>`", and ends with the block below.
 4. **Clean is `review`'s: no must fix and no should fix.** The summary then says "Clean
