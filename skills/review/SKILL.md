@@ -1,6 +1,6 @@
 ---
 name: review
-description: How a change is reviewed, and the gate it passes before it merges. Use before merging any code, tests or workflow change, and whenever a review is asked for by name or by description ("review this", "what is wrong with this PR", "is this ready").
+description: How a change is reviewed, and the gate it passes before it merges. Use before merging any code, tests or workflow change, and whenever a review is asked for by name or by description ("review this", "what is wrong with this PR", "is this ready", «مراجعة», «مراجعة نقدية لكل pr»).
 ---
 
 # Review
