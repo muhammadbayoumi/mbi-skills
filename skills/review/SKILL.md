@@ -181,6 +181,14 @@ names the check — and a symbol the change itself added. The first catches a mi
 import and never a misdirected edit, so it takes both. Seconds, and no tokens — and it is
 the whole distance between a pass and eight green mutations that measured nothing.
 
+**Then it reads what the owner's plan has left**, with the session's own usage tool where
+it has one. **At 75% of the 5-hour window or of the weekly one, no agent or workflow
+starts.** That level is the owner's, set on 2026-12-10, after they had stopped fan-outs for
+it four times in three sessions. The merging session then does what it can without agents:
+the record, the twin search, the green and its own read. The report names each dimension
+that waits and the reset it waits for, and the owner's word starts them sooner. A session
+with no usage tool says so in the report.
+
 **How many, from the lines changed outside the tests and fixtures:**
 
 | changed | reviewers |
