@@ -202,6 +202,14 @@ for every pass.
 **No agent without a falsifiable question and a demonstration it must run.** "Review this"
 is not a question, and what comes back from one cannot be ranked.
 
+**Each brief is written to a file before its agent starts, and posted with that agent's
+verdict.** A brief that lives only in the call that launched it is lost when the session's
+context is summarised; five were lost that way on 2026-12-09. Once a brief is lost, the
+re-run after a fix, the adversary, and a session that takes the gate over can only guess
+what the first pass was asked. A re-run resumes the same agent where it can, and otherwise starts from
+the same brief, never from a summary of it. Private paths are cut from a brief before it
+is posted.
+
 **Every reviewer is given a time budget — about an hour — and told to report what it has
 when it is spent.** A mutation pass has no natural end and will run for hours; one that
 overruns is asked to report its results so far, never restarted, and its unrun mutations
