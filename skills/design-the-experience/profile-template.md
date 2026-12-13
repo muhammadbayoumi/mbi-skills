@@ -37,7 +37,8 @@ uses (for example `path@<pin>:line`).*
 
 *The document that ranks the design system's own sources when they disagree — point to it,
 do not restate it. The file that records departures, and where in it gap rows and mandate
-rows go. Any source barred from governing what the design system covers. The project's
+rows go; where it is in another repository, which one, and how a row lands there. Any
+source barred from governing what the design system covers. The project's
 rules document, which an R row cites.*
 
 ## 3. The surfaces and the harness
