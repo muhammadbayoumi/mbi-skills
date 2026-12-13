@@ -1,0 +1,182 @@
+"""The launcher's own checks: what the builder may keep, what is never pushed, what is never
+shown, and when a run is stopped.
+
+The launcher runs another model's code on the owner's machine and pushes it under the
+owner's account, so each rule below guards a way that could go wrong for real. Most were
+measured on 2026-12-13 against builder-sandbox, the repository the launcher was tried on.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+LAUNCHER = ROOT / "skills" / "mbi-delegate" / "run_builder.py"
+
+
+def load():
+    spec = importlib.util.spec_from_file_location("run_builder", LAUNCHER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+rb = load()
+KEY = "0123456789abcdef0123456789abcdef.ABCDEFGHijklmnop"
+
+
+def test_the_branch_name_keeps_whole_words():
+    """The first launcher cut the title mid-word; a branch name is read by people."""
+    name = rb.slug("Add parse_length: read a length written with its unit")
+    assert name == "add-parse-length-read-a-length-written"
+    assert len(name) <= 40
+    assert rb.slug("!!!") == "task"
+
+
+def test_the_files_are_the_backticked_paths_under_files():
+    task = "**Goal**\nRead `x`.\n\n**Files**\n- `units.py`\n- `tests/test_units.py`\n\n**Tests**\n- `case`"
+    assert rb.files_of(task) == ["units.py", "tests/test_units.py"]
+    assert rb.files_of("no such section") == []
+
+
+def test_nothing_outside_the_task_and_nothing_protected_is_pushed():
+    """A task names its files, and the rules the builder works under are never its to change,
+    even when a task names them by mistake. A task that names no files allows none."""
+    allowed = ["units.py", ".github/workflows/ci.yml", "AGENTS.md"]
+    assert rb.out_of_scope(["units.py"], allowed) == []
+    assert rb.out_of_scope(["units.py", "other.py"], allowed) == ["other.py"]
+    assert rb.out_of_scope([".github/workflows/ci.yml", "AGENTS.md"], allowed) == [
+        ".github/workflows/ci.yml", "AGENTS.md"]
+    assert rb.out_of_scope(["units.py"], []) == ["units.py"]
+
+
+def test_a_pull_request_names_its_task_by_the_issue_it_closes():
+    assert rb.issue_of("What changed.\n\nCloses #12\n") == 12
+    assert rb.issue_of("fixes #3") == 3
+    assert rb.issue_of("Resolved #7, and more") == 7
+    assert rb.issue_of("see #4") is None
+    assert rb.issue_of(None) is None
+
+
+def test_keys_and_tokens_are_masked_in_what_is_written_or_posted():
+    text = f"key {KEY}, header Bearer abc.def, token ghp_{'a' * 36}, and s3cret!"
+    out = rb.mask(text, "s3cret!")
+    for secret in (KEY, "abc.def", "ghp_", "s3cret!"):
+        assert secret not in out
+    assert out.count("<masked>") == 4
+
+
+def test_the_builder_keeps_none_of_the_launcher_s_secrets(monkeypatch, tmp_path):
+    """The launcher runs inside a Claude session whose environment carries that session's
+    tokens. The builder's environment is built from a short list, not by removing names."""
+    for name in ("GH_TOKEN", "GITHUB_TOKEN", "MESSAGING_TOKEN", "ANTHROPIC_API_KEY",
+                 "CLAUDE_CODE_OAUTH_TOKEN", "ZAI_API_KEY"):
+        monkeypatch.setenv(name, "leaked")
+    env = rb.builder_env("glm", tmp_path, KEY)
+    assert "leaked" not in env.values()
+    assert env["ANTHROPIC_AUTH_TOKEN"] == KEY
+    assert env["CLAUDE_CONFIG_DIR"] == str(tmp_path)
+    assert (env["GIT_CONFIG_KEY_0"], env["GIT_CONFIG_VALUE_0"]) == ("credential.helper", "")
+
+
+def test_the_builder_commits_under_its_own_name():
+    """Its first commit named the owner as committer, from the owner's git config."""
+    env = rb.builder_env("glm", pathlib.Path("cfg"), KEY)
+    assert env["GIT_AUTHOR_EMAIL"] == env["GIT_COMMITTER_EMAIL"] == "glm-builder@example.invalid"
+    assert env["GIT_AUTHOR_NAME"] == env["GIT_COMMITTER_NAME"] == "GLM builder"
+
+
+def test_claude_code_adds_no_attribution_to_the_builder_s_work():
+    """Its first commit carried Claude Code's co-author line, and the builder is not Claude."""
+    assert rb.SETTINGS["attribution"] is False
+
+
+def test_the_check_runs_without_the_model_key():
+    """The check runs the builder's code, and its output is posted when it fails."""
+    env = rb.check_env(rb.builder_env("glm", pathlib.Path("cfg"), KEY))
+    assert KEY not in env.values()
+    assert not [k for k in env if k.startswith(("ANTHROPIC_", "CLAUDE_"))]
+
+
+def test_the_prompt_carries_the_rules_the_task_and_the_review():
+    build = rb.prompt_for("o/r", 5, "Add x", "**Files**\n- `x.py`", None, None)
+    for part in ("<task>", "`x.py`", ".builder/summary.md", ".builder/questions.md", "How to deliver"):
+        assert part in build
+    answer = rb.prompt_for("o/r", 5, "Add x", "t", 9, [{"id": 1, "where": "x.py:3", "body": "fix it"}])
+    assert "## comment 1 (x.py:3)\nfix it" in answer and ".builder/replies.md" in answer
+
+
+def test_a_review_round_reads_only_what_came_after_the_builder_s_last_answer():
+    class FakeGitHub:
+        repo = "o/r"
+
+        def get(self, path):
+            if "/issues/" in path:
+                return [{"id": 1, "created_at": "2026-01-01T00:00:00Z", "body": "old talk"},
+                        {"id": 2, "created_at": "2026-01-02T00:00:00Z", "body": f"{rb.MARK}\nanswered"},
+                        {"id": 3, "created_at": "2026-01-03T00:00:00Z", "body": "new talk"}]
+            if path.split("?")[0].endswith("/comments"):
+                return [{"id": 4, "created_at": "2026-01-01T12:00:00Z", "path": "a.py", "line": 2, "body": "old"},
+                        {"id": 5, "created_at": "2026-01-04T00:00:00Z", "path": "a.py", "line": 9, "body": "new"}]
+            return [{"id": 6, "submitted_at": "2026-01-05T00:00:00Z", "state": "COMMENTED", "body": "summary"},
+                    {"id": 7, "submitted_at": "2026-01-05T00:00:00Z", "state": "COMMENTED", "body": ""}]
+
+    got = rb.review_input(FakeGitHub(), 9)
+    assert [c["id"] for c in got] == [3, 5, 6]
+    assert got[1]["where"] == "a.py:9"
+
+
+def fake(tmp_path, *lines, then="", timeout_s=30):
+    """Run run_builder on a stand-in that prints these stream-json lines, then runs `then`."""
+    code = "import json, sys, time\n" + "".join(
+        f"print(json.dumps({line!r}), flush=True)\n" for line in lines) + then
+    log = tmp_path / "run.jsonl"
+    out = rb.run_builder([sys.executable, "-c", code], tmp_path, None, "prompt", log, timeout_s,
+                         "glm", "s3cret!")
+    return out, log.read_text(encoding="utf-8")
+
+
+INIT = {"type": "system", "subtype": "init", "model": "glm-5.4[1m]", "mcp_servers": []}
+RESULT = {"type": "result", "subtype": "success", "num_turns": 1}
+SPOKE = {"type": "assistant", "message": {"content": []}}
+
+
+def retry(status):
+    return {"type": "system", "subtype": "api_retry", "error_status": status, "error": "x"}
+
+
+def test_a_builder_that_loaded_mcp_servers_or_another_model_is_stopped(tmp_path):
+    (_, _, problem, code), _ = fake(tmp_path, {**INIT, "mcp_servers": [{"name": "m"}]}, then="time.sleep(30)")
+    assert code == 7 and "MCP" in problem
+    (_, _, problem, code), _ = fake(tmp_path, {**INIT, "model": "claude-x"}, then="time.sleep(30)")
+    assert code == 7 and "model" in problem
+
+
+def test_a_refused_key_stops_the_run_at_once(tmp_path):
+    """Measured: a wrong key retried for minutes before the run gave up on its own."""
+    (_, _, problem, code), _ = fake(tmp_path, INIT, SPOKE, retry(401), then="time.sleep(30)")
+    assert code == 8 and "401" in problem
+
+
+def test_a_refused_first_request_stops_the_run_and_a_later_rate_limit_does_not(tmp_path):
+    """Measured: a key from the wrong tab answered 429 to every call, and the run spent 216
+    seconds retrying. A 429 after the model has answered is a rate limit worth waiting for."""
+    (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), then="time.sleep(30)")
+    assert code == 8 and "429" in problem
+    (_, result, problem, code), _ = fake(tmp_path, INIT, SPOKE, retry(429), RESULT)
+    assert (code, problem, result["num_turns"]) == (0, None, 1)
+
+
+def test_a_run_with_no_result_or_past_its_time_is_a_failure(tmp_path):
+    (_, _, problem, code), _ = fake(tmp_path, INIT, then="sys.exit(3)")
+    assert code == 6 and "without a result" in problem
+    (_, _, problem, code), _ = fake(tmp_path, INIT, then="time.sleep(30)", timeout_s=1)
+    assert code == 6 and "stopped after" in problem
+
+
+def test_the_run_log_is_masked(tmp_path):
+    _, log = fake(tmp_path, INIT, {"type": "assistant", "text": f"s3cret! {KEY}"}, RESULT)
+    assert "s3cret!" not in log and KEY not in log and "<masked>" in log
+    assert json.loads(log.splitlines()[0])["model"] == "glm-5.4[1m]"
