@@ -165,6 +165,22 @@ styles. "Nothing is built" in stage 6 means nothing merges.
   as its own change the owner approves, and the profile names it when it lands. The host
   application running a development build counts as a harness when the profile says how
   each state is reached in it.
+- **A picture is taken only for what neither the code nor the accessibility tree can
+  say**, and the session names that question before it takes one. What the code holds is
+  read from it: a string, the controls a state shows, whether a control has an icon, the
+  colours of the product's own bitmaps. What is on screen is read from the tree, with
+  names, sizes and states: UI Automation on Windows, the DOM in a page. A picture is left
+  for what the owner chooses from, and for what the host draws or lays out where no tree
+  reports it. A width where the host folds a group is found by a script that resizes and
+  compares, never by a picture at each width; it goes on record in the profile, and is
+  measured again only when the change touches what decides it. Pictures for the owner are
+  captured by script, and the session looks at each composed image once before it is
+  sent, not at each shot. A state the host will not show a scripted session, such as a
+  tooltip that a synthetic hover does not open, is reported as not seen after two tries,
+  with its words from the code. The owner set this on 2026-12-10, pictures where they are
+  needed and not for everything, after two ribbon studies had looked at 761 pictures in
+  about four hours, most of them of Excel, two in five measuring widths by eye, chasing a
+  tooltip, or re-reading their own pictures.
 - **Use the shared components** and their tokens.
 - **Every size the profile names for the surface, and every theme on what the product
   draws or supplies.** A surface the host draws natively, such as an Office ribbon or a
