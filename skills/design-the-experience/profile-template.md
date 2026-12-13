@@ -61,8 +61,8 @@ toast left out — is a departure, and goes in the record of departures, not her
 *For each surface in section 3, every size a mock-up is drawn at and why. The smallest is
 the floor the platform sets: WCAG's reflow width for a web page; for a desktop surface, its
 narrowest width at the largest display and text scale it supports. The shortest height.
-Every theme that counts here — the host's, the operating system's (its contrast themes
-among them), the design system's — and which. The real data to draw with, its scripts and directions, and where it comes
+Every theme that counts here for what the product draws or supplies — the host's, the
+operating system's (its contrast themes among them), the design system's — and which. The real data to draw with, its scripts and directions, and where it comes
 from. The states this platform adds to the skill's list, and any check this project adds
 to the critical review.*
 

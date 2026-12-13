@@ -159,7 +159,10 @@ styles. "Nothing is built" in stage 6 means nothing merges.
   application running a development build counts as a harness when the profile says how
   each state is reached in it.
 - **Use the shared components** and their tokens.
-- **Every size the profile names for the surface, and every theme.**
+- **Every size the profile names for the surface, and every theme on what the product
+  draws or supplies.** A surface the host draws natively, such as an Office ribbon or a
+  browser's toolbar, takes a theme pass only for what the product puts on it, such as its
+  own bitmaps. A change to its words, or to the host's own icons, needs none.
 - **Real data:** the project's own records, in every script and direction it holds, and the
   product's own strings — what the backend returns, or the client's copy as it ships —
   never prettier copy. A sentence the product does not produce is not shown.
@@ -193,7 +196,8 @@ styles. "Nothing is built" in stage 6 means nothing merges.
   reference · class. Each image shows every size side by side.
 - Send the images to the owner, and post the sheet on the study record.
 
-**Closes when** every state is rendered at every size in every theme.
+**Closes when** every state is rendered at every size, in every theme the list above asks
+for.
 
 ### 5 · The critical review
 
