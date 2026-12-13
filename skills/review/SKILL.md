@@ -28,6 +28,8 @@ may spend* gives no reviewer is the merging session's own.
 - **tests** — coverage gaps, assertion strength, missing edge cases, untested failure
   paths. The strongest finding here is a vacuous guard: a test that still passes when the
   code it claims to protect is deleted or inverted. Name the mutation that survives.
+  The runner beside this file, `${CLAUDE_SKILL_DIR}/mutants.py`, runs the mutants one at
+  a time, and its rows go into the PR's kept-failures table.
   Two weak guards to name as such: a test that only asserts a string appears in a source
   file catches the string's deletion, never the string ceasing to take effect; and a
   browser test that reads an animated or measured value once (a colour under a

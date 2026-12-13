@@ -89,6 +89,10 @@ example, user-facing text read against the project's writing guide.*
 
 ## Also, because the tests dimension acts on it
 
+*For the mutant runner beside the skill: the test command, with `{test}` where one test
+class's filter goes; the patterns of its summary line, of a failed test and of a run in
+which no test ran, where the `dotnet test` defaults do not fit; and its launcher, if any.*
+
 *Suites the main test runner never reaches, browser or integration tiers that a local
 green does not run, and anything else that makes a tests verdict cover less than it
 sounds like.*
