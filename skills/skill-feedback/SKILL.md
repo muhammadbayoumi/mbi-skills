@@ -49,8 +49,9 @@ would read the same in another project — then it is a `gap`.
    - **Skill** — its name, or `new` for a gap
    - **Kind** — one from the table
    - **Project** — the repository it happened in
-   - **Version** — `git -C "$HOME/.claude/skills" rev-parse --short HEAD`: which text of
-     the skill this happened under
+   - **Version** — `git -C "$HOME/.claude/skills/<skill>" rev-parse --short HEAD`, with
+     `review` for a gap: which text of the skill this happened under. Ask the skill's own
+     folder, which answers however the link to this repository is made
    - **What happened** — the event, with its evidence quoted: the owner's correction in
      their own words, or the command and the output it gave. Evidence, not a summary
    - **What was expected** — what the skill should have said or done
