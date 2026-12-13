@@ -37,7 +37,8 @@ uses (for example `path@<pin>:line`).*
 
 *The document that ranks the design system's own sources when they disagree — point to it,
 do not restate it. The file that records departures, and where in it gap rows and mandate
-rows go. Any source barred from governing what the design system covers. The project's
+rows go; where it is in another repository, which one, and how a row lands there. Any
+source barred from governing what the design system covers. The project's
 rules document, which an R row cites.*
 
 ## 3. The surfaces and the harness
@@ -61,8 +62,8 @@ toast left out — is a departure, and goes in the record of departures, not her
 *For each surface in section 3, every size a mock-up is drawn at and why. The smallest is
 the floor the platform sets: WCAG's reflow width for a web page; for a desktop surface, its
 narrowest width at the largest display and text scale it supports. The shortest height.
-Every theme that counts here — the host's, the operating system's (its contrast themes
-among them), the design system's — and which. The real data to draw with, its scripts and directions, and where it comes
+Every theme that counts here for what the product draws or supplies — the host's, the
+operating system's (its contrast themes among them), the design system's — and which. The real data to draw with, its scripts and directions, and where it comes
 from. The states this platform adds to the skill's list, and any check this project adds
 to the critical review.*
 

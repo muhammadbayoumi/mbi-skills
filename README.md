@@ -30,6 +30,12 @@ remove. **The link is per machine and nothing recreates it** — a clone with no
 is a repository of skills that no project can see, which is how this one sat after a
 move to a new machine, until it was noticed on 2026-11-26.
 
+**One junction for the folder, never one per skill.** A junction per skill serves only
+the skills that existed when it was made, and `git -C "$HOME/.claude/skills"` stops
+finding the repository. On 2026-12-01 a session linked the four skills of that day one
+by one, to keep a folder of its own beside them. `diagnosing-bugs`, merged four days
+later, then reached no session until the sweep of 2026-12-09 found it (#40).
+
 **Claude Code writes into that folder too.** A terminal session signed in with a
 claude.ai account downloads the account's skills into `~/.claude/skills/synced/`
 (`"syncClaudeAiSkills": false` in user settings turns it off). Through the junction that
