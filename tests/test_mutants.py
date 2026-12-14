@@ -130,8 +130,8 @@ def main():
     if test == "Calc.Tests.TwiceTests":
         print(SUMMARY.format("Passed", 0, 1, 1))
         return 0
-    if test == "Calc.Tests.EchoTests":
-        if b"        return a;" in source:
+    if test in ("Calc.Tests.EchoTests", "Calc.Tests.HangsTests"):
+        if test == "Calc.Tests.EchoTests" and b"        return a;" in source:
             print(SUMMARY.format("Passed", 0, 1, 1))
             return 0
         ticks = MARKS / "ticks"
@@ -391,9 +391,9 @@ def test_a_restore_that_cannot_be_proved_stops_the_whole_run(
     err = capsys.readouterr().err
     assert "may still hold mutant 'add-minus'" in err and "--allow-dirty does not" in err
     assert project.source.read_bytes() == with_mutant(locks)
-    # Put back by hand, the file matches its marker, which then goes.
+    # Put back by hand, the file matches its marker, which then goes, though nothing is written.
     project.source.write_bytes(SOURCE)
-    assert project.run(TWICE_PLUS) == 1
+    assert project.run(mutant("nowhere", "return a / b;", "return a * b;", TWICE)) == 1
     assert list((project.base / "markers").iterdir()) == []
 
 
@@ -577,10 +577,15 @@ def test_ctrl_c_while_a_file_is_written_waits_for_the_write_then_stops(
     assert ran == ([] if during == "the-write" else [ADD]), "the run went on past Ctrl+C"
 
 
+@pytest.mark.parametrize("taken", ["a-file", "a-table-that-is-a-folder"])
 def test_a_log_folder_that_cannot_be_written_stops_the_run_before_any_mutant(
-        project: Project, capsys: pytest.CaptureFixture):
-    taken = project.base / "a-file"
-    taken.write_text("not a folder")
+        project: Project, capsys: pytest.CaptureFixture, taken: str):
+    if taken == "a-file":
+        taken = project.base / "a-file"
+        taken.write_text("not a folder")
+    else:
+        taken = project.base / "logs-taken"
+        (taken / "table.md").mkdir(parents=True)
     code = mutants.main([str(project.write(ADD_MINUS)), "--cmd", project.cmd, "--root",
                          str(project.root), "--logs", str(taken)])
     assert code == 2
@@ -681,3 +686,18 @@ def test_the_message_pattern_takes_the_assertion_from_another_runner():
     """Architecture S2 at #62's gate: pytest's assertion is on the FAILED line itself."""
     output = "FAILED t.py::T::a - assert -1 == 3\nFAILED t.py::T::b - assert 0\n2 failed"
     assert mutants.classify(1, False, output, PYTEST, 60)[1] == "t.py::T::a: assert -1 == 3 (+1 more)"
+    # The message is the first failed test's own: never the next one's.
+    output = "FAILED t.py::T::a\nFAILED t.py::T::b - assert 0\n2 failed"
+    assert mutants.classify(1, False, output, PYTEST, 60)[1] == "t.py::T::a (+1 more)"
+
+
+def test_a_baseline_past_its_timeout_is_killed_with_its_whole_tree(project: Project):
+    """A test that hangs on the committed code too: its mutants never run, and nothing it
+    started outlives it."""
+    hangs = mutant("add-minus", "return a + b;", "return a - b;", "Calc.Tests.HangsTests")
+    assert project.run(hangs, extra=["--timeout", "4"]) == 1
+    assert (project.marks / "started").exists(), "the baseline never reached its hang"
+    assert project.rows()["add-minus"][2:] == [
+        "NOT RUN", "its test does not pass on the committed code: TIMEOUT: killed after 4 s"]
+    assert project.seen() == [] and project.source.read_bytes() == SOURCE
+    assert not project.ticking(), "a process the baseline started outlived the kill"
