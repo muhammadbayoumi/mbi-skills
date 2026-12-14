@@ -70,10 +70,13 @@ About N lines of code and M of tests.
   only, or U+0020 and U+00A0, and what a tab or a line break does. Measured on
   2026-12-13: a task said "spaces" and "digits", the builder chose for itself, and every
   finding of the review that followed came from those two words, not from the builder.
-- **Name every invisible or non-ASCII character by its code point, and ask for it in the
-  code the same way** (`chr(0xA0)` in Python), never as the character itself. Measured on
-  2026-12-13: GLM wrote a literal U+00A0 into the source, then spent 15 of its 43 edits on
-  changes that came out identical, and built a backslash from `chr(92)`.
+- **Name every invisible or look-alike character by its code point, and ask for it in the
+  code the same way** (`chr(0xA0)` in Python), never as the character itself. Invisible
+  is a no-break space, a direction mark or a zero-width space; a look-alike passes for
+  another character, as U+2212 passes for a hyphen. Measured on 2026-12-13: GLM wrote a
+  literal U+00A0 into the source, then spent 15 of its 43 edits on changes that came out
+  identical, and built a backslash from `chr(92)`. Arabic, and any text that reads as
+  itself, stays as it is written: the owner's projects hold Arabic.
 - **Name the check exactly as this repository runs it.** The builder runs it before it
   pushes, and CI runs it after.
 - **Say what is out of scope,** or a diligent builder adds it.
