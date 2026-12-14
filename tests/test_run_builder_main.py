@@ -115,7 +115,7 @@ class World:
 
     def builder(self, action=lambda wt: None, *, error=None):
         def fake_run_builder(cmd, cwd, env, prompt, log, timeout_s, expect, secret):
-            self.prompt = prompt
+            self.prompt, self.cmd, self.env = prompt, cmd, env
             action(pathlib.Path(cwd))
             result = {"type": "result", "num_turns": 3, "is_error": bool(error), "subtype": error or "success"}
             return {"model": "glm-5.4[1m]"}, result, None, 0
@@ -223,6 +223,18 @@ def test_exit_5_a_failing_check_is_not_pushed_and_never_saw_the_key(world):
     assert "token: None" in world.posts[0]["text"] and KEY not in world.posts[0]["text"]
 
 
+def test_neither_the_builder_nor_the_check_sees_the_launcher_s_environment(world, monkeypatch):
+    """The launcher runs inside a Claude session, and its environment holds that session's
+    tokens. The builder and the check get the short list builder_env() builds, and no more."""
+    monkeypatch.setenv("LEAD_SESSION_TOKEN", "the-session-s")
+    show = "import os; print('lead:', os.environ.get('LEAD_SESSION_TOKEN')); raise SystemExit(1)"
+    world.set_issue(task("units.py", check=shell(sys.executable, "-c", show)))
+    world.builder(commit({"units.py": "X = 2\n"}))
+    unpushed(world, world.launch("--issue", "1"), 5, "fails on its commit")
+    assert "LEAD_SESSION_TOKEN" not in world.env and world.env["CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"] == "1"
+    assert "lead: None" in world.posts[0]["text"]
+
+
 def test_exit_5_a_check_past_its_time_is_stopped_and_not_pushed(world):
     world.set_issue(task("units.py", check=shell(sys.executable, "-c", "import time; time.sleep(60)")))
     world.builder(commit({"units.py": "X = 2\n"}))
@@ -262,8 +274,32 @@ def test_exit_0_the_pushed_commit_is_the_one_the_check_ran_on(world):
     assert "Closes #1" in body and rb.MARK in body and KEY not in body
     assert world.posts == [] and world.left_behind() == ([], False)
     # The builder's Claude Code read these: no attribution, and the task's check allowed.
-    settings = json.loads((world.tmp / "home" / ".claude-builders" / "glm" / "settings.json").read_text(encoding="utf-8"))
+    settings = json.loads(own_settings(world).read_text(encoding="utf-8"))
     assert settings["attribution"] is False and f"Bash({check}:*)" in settings["permissions"]["allow"]
+
+
+def own_settings(world):
+    """The settings file this run handed the builder."""
+    return pathlib.Path(world.cmd[world.cmd.index("--settings") + 1])
+
+
+def test_each_run_has_its_own_check_rule(world):
+    """Two runs on two issues at once wrote one settings file, and each builder could find
+    the other's check there (the architecture re-run, 2026-12-14)."""
+    first, second = "exit 0", shell(sys.executable, "-c", "pass")
+    world.set_issue(task("units.py", check=first))
+    world.builder(commit({"units.py": "X = 2\n"}))
+    assert world.launch("--issue", "1") == 0
+    one = own_settings(world)
+    world.api["repos/o/r/issues/2"] = {"title": TITLE, "body": task("units.py", check=second),
+                                       "user": {"login": "lead"}}
+    assert world.launch("--issue", "2") == 0
+    two = own_settings(world)
+    allowed = [json.loads(p.read_text(encoding="utf-8"))["permissions"]["allow"] for p in (one, two)]
+    assert one != two and f"Bash({first}:*)" in allowed[0] and f"Bash({second}:*)" in allowed[1]
+    assert f"Bash({second}:*)" not in allowed[0] and f"Bash({first}:*)" not in allowed[1]
+    shared = json.loads((world.tmp / "home" / ".claude-builders" / "glm" / "settings.json").read_text(encoding="utf-8"))
+    assert shared == json.loads(json.dumps(rb.SETTINGS)), "the shared file holds no run's check"
 
 
 def test_a_key_of_the_wrong_shape_is_refused_before_the_builder_runs(world, monkeypatch):

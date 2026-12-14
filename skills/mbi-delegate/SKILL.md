@@ -35,6 +35,10 @@ outside; that is `mbi-handoff`, which this skill shares its issue and its review
   the builder's own tools cannot reach git credentials or the `gh` login, that the key
   has the right shape, and that the model's server answers through Claude Code. It exits
   0 only when all of that holds.
+- **Before the first run on a repository, read its `AGENTS.md` and `CLAUDE.md`.** The
+  launcher tells the builder to follow the first, and Claude Code loads the second. A rule
+  there that needs GitHub, the network, or a command outside section 5's list is one the
+  builder here cannot follow: settle it in the task, or give that task to a builder outside.
 - **Another builder** is an entry in the launcher's `BUILDERS`: its key, its model and its
   server. One that speaks Anthropic's API runs in Claude Code, as GLM does. One with a CLI
   of its own, Codex for one, needs an adapter the launcher does not have yet.
@@ -43,7 +47,8 @@ outside; that is `mbi-handoff`, which this skill shares its issue and its review
 
 - Plan with the owner, and put each open decision to them as choices.
 - Split the work and write each task exactly as `mbi-handoff` says. The same issue works
-  both ways, so a task can go to the builder here or outside.
+  both ways, so a task can go to the builder here or outside. Keep its **How to deliver**
+  steps: the launcher tells the builder here to skip them, and pushes and opens the PR itself.
 - The task's check is decided once, under **Done when**: the launcher takes its first
   command in backticks, as `mbi-handoff`'s template writes it. The builder may run it,
   and the launcher runs it again before it pushes. `--test` is only for a task that names
@@ -65,7 +70,12 @@ python "${CLAUDE_SKILL_DIR}/run_builder.py" --repo <clone> --gh-user <login> --i
 - **One run per issue at a time.** The launcher works in `.claude/worktrees/builder-<N>`
   of the clone, `<N>` being the issue, in a `--pr` round too. It removes that folder and
   its branch when it ends, however it ends, and refuses to start while the folder is there.
-  A folder a process still holds is named on stderr: stop the process, then delete it.
+  When it stops the builder, it stops every process the builder started.
+- **A folder a process still holds is named on stderr.** Stop only a process whose command
+  line names that folder, found with `Get-CimInstance Win32_Process`, by its id. Never stop
+  every process of one name: other sessions and the owner's tools run the same programs. If
+  none names the folder, ask the owner, who can find the holder in Resource Monitor. Then
+  delete the folder.
 - **Before it pushes, the launcher checks:**
   - questions from the builder are posted, and nothing is pushed;
   - the builder added commits, and rewrote none that was already there;
@@ -116,8 +126,9 @@ had written, and `mbi-handoff` now has a rule for each.
     own name.
   - Its `gh` config is empty, it has no git credential helper, and its git push, `gh`
     and web tools are denied.
-  - Its shell runs only the task's check, `python -m pytest`, git's status, diff, add,
-    commit, log and show, `ls` and `mkdir`. Nobody is there to approve another command,
+  - Its shell runs the task's check, `python -m pytest`, git's status, diff, add, commit,
+    log and show, `ls` and `mkdir`, and the read-only commands Claude Code runs without
+    asking, such as `cat`, `grep` and `find`. Nobody is there to approve another command,
     so Claude Code refuses it.
   - The launcher stops it at once if its first line shows an MCP server, or a model that
     is not the builder's.

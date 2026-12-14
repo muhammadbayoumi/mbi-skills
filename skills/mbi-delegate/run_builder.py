@@ -44,9 +44,12 @@ MARK = "<!-- builder-launcher -->"
 # newest comment that round read. The next round reads what came after that time: a round
 # that failed leaves the review for the round after, and a comment posted while a round ran
 # is read by the next. A post with no time, from an older launcher, counts from its own.
+# The launcher writes it on the first line of its own post, and only there is it read: the
+# rest of the post can be the builder's text, where post() neutralises any marker.
+LAUNCHER = "<!-- builder-launcher"
 ANSWERED = "<!-- builder-launcher: answered -->"
 ANSWERED_THROUGH = "<!-- builder-launcher: answered through {} -->"
-THROUGH = re.compile(r"<!-- builder-launcher: answered(?: through (\S+))? -->")
+THROUGH = re.compile(r"<!-- builder-launcher: answered(?: through (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ))? -->")
 # How a post of the launcher's, from a round that pushed nothing, is shown to the builder.
 EARLIER = "posted by the launcher in an earlier run"
 
@@ -101,7 +104,9 @@ DENY = [
     "Read(~/AppData/Roaming/**)", "Read(~/AppData/Local/Claude-Data/**)",
 ]
 SETTINGS = {
-    "permissions": {"allow": ALLOW, "deny": DENY, "defaultMode": "acceptEdits"},
+    # `default`, not `acceptEdits`: CLAUDE_CODE_SUBPROCESS_ENV_SCRUB forces it anyway (Claude Code
+    # 2.1.345's own text), and edits come from ALLOW. Read-only commands run without asking.
+    "permissions": {"allow": ALLOW, "deny": DENY, "defaultMode": "default"},
     # Claude Code signs commits as co-written by Claude unless told not to, and the builder
     # is not Claude: GLM's first commit carried that line (2026-12-13). `false` hides the
     # commit and PR attribution and the session link (Claude Code 2.1.345's own settings text).
@@ -222,8 +227,11 @@ class GitHub:
         """A comment, masked. `through` marks the post of a round that pushed its answers,
         with the time of the newest comment that round read."""
         head = ANSWERED_THROUGH.format(through) if through else MARK
+        # The text can hold the builder's own words: a marker there would be read as the
+        # launcher's on the next round, so it is shown as text instead.
+        text = mask(text).replace(LAUNCHER, "&lt;" + LAUNCHER[1:])
         self.gh("pr" if is_pr else "issue", "comment", str(number), "--repo", self.repo,
-                "--body-file", "-", input=f"{head}\n{mask(text)}\n")
+                "--body-file", "-", input=f"{head}\n{text}\n")
 
 
 def review_input(gh, pr: int) -> list[dict]:
@@ -239,7 +247,7 @@ def review_input(gh, pr: int) -> list[dict]:
     reviews = mine(gh.get_all(f"repos/{gh.repo}/pulls/{pr}/reviews?per_page=100"))
     since = ""
     for c in talk:
-        m = THROUGH.search(c["body"] or "")
+        m = THROUGH.match((c["body"] or "").lstrip())
         if m:
             since = max(since, m.group(1) or c["created_at"])
     items = [{"id": c["id"], "at": c["created_at"], "where": "", "body": c["body"]} for c in talk]
@@ -252,7 +260,7 @@ def review_input(gh, pr: int) -> list[dict]:
     for it in items:
         body = (it["body"] or "").strip()
         # An answered post holds the builder's own answers: the round after reads the lead's.
-        if it["at"] <= since or THROUGH.search(body):
+        if it["at"] <= since or THROUGH.match(body):
             continue
         if MARK in body:
             it, body = {**it, "where": EARLIER}, body.replace(MARK, "").strip()
@@ -356,7 +364,10 @@ def kill_tree(p: subprocess.Popen) -> None:
     if sys.platform == "win32":
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
     else:
-        os.killpg(p.pid, 9)
+        try:
+            os.killpg(p.pid, 9)
+        except ProcessLookupError:
+            pass  # it ended on its own first
     p.wait()
 
 
@@ -382,12 +393,15 @@ def run_builder(cmd: list[str], cwd: Path, env: dict, prompt: str, log: Path, ti
     init, result, spoke = {}, {}, False
     fired = threading.Event()
     with log.open("w", encoding="utf-8") as out:
+        # Its own process group on POSIX, so that kill_tree stops what it started too: a test
+        # it left running would hold the worktree, and its output would keep the stream open.
         p = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+                             start_new_session=sys.platform != "win32")
 
         def stop() -> None:
             fired.set()
-            p.kill()
+            kill_tree(p)
 
         timer = threading.Timer(timeout_s, stop)
         timer.start()
@@ -402,7 +416,7 @@ def run_builder(cmd: list[str], cwd: Path, env: dict, prompt: str, log: Path, ti
                     continue
                 kind = (msg.get("type"), msg.get("subtype"))
                 if not init and msg.get("type") in ("assistant", "result"):
-                    p.kill()
+                    kill_tree(p)
                     return init, result, ("isolation check failed: no init line came before the builder's first "
                                           "reply, so its tools and its model went unchecked"), 7
                 if kind == ("system", "init") and not init:
@@ -413,14 +427,14 @@ def run_builder(cmd: list[str], cwd: Path, env: dict, prompt: str, log: Path, ti
                     if expect_model not in str(msg.get("model", "")).lower():
                         bad.append(f"model is {msg.get('model')!r}")
                     if bad:
-                        p.kill()
+                        kill_tree(p)
                         return init, result, "isolation check failed: " + "; ".join(bad), 7
                 if msg.get("type") == "assistant":
                     spoke = True
                 if kind == ("system", "api_retry"):
                     status = msg.get("error_status")
                     if status in (401, 403) or (status == 429 and not spoke):
-                        p.kill()
+                        kill_tree(p)
                         why = ("the key is wrong" if status in (401, 403) else
                                "the key is not a Coding Plan key, or the plan's quota is used up")
                         return init, result, f"the model's server refused the request: {status} {msg.get('error')} ({why})", 8
@@ -430,8 +444,7 @@ def run_builder(cmd: list[str], cwd: Path, env: dict, prompt: str, log: Path, ti
         finally:
             timer.cancel()
             if p.poll() is None:
-                p.kill()
-                p.wait()
+                kill_tree(p)
     if fired.is_set():
         return init, result, f"stopped after {timeout_s // 60} minutes without finishing", 6
     if not result:
@@ -506,8 +519,8 @@ def main() -> int:
     def cleanup() -> None:
         if not args.keep:
             if not remove_worktree(clone, wt):
-                print(f"Left behind: {wt}. A process the builder started holds a file there;"
-                      " stop it, then delete the folder.", file=sys.stderr)
+                print(f"Left behind: {wt}. A process the builder started holds a file there: stop"
+                      " the one whose command line names this folder, by its id, then delete the folder.", file=sys.stderr)
             git(clone, "branch", "-D", branch, check=False)
 
     try:
@@ -515,9 +528,13 @@ def main() -> int:
         cfg = Path.home() / ".claude-builders" / args.builder
         (cfg / "gh").mkdir(parents=True, exist_ok=True)
         (cfg / "runs").mkdir(exist_ok=True)
-        # The builder may run the task's check itself, whatever command it is.
-        settings = {**SETTINGS, "permissions": {**SETTINGS["permissions"], "allow": ALLOW + [f"Bash({check}:*)"]}}
-        (cfg / "settings.json").write_text(json.dumps(settings, indent=2), encoding="utf-8")
+        # The shared settings hold what every run has. Written only when they differ, and whole,
+        # so a run never reads half of them, and an older launcher's check rule does not stay.
+        shared, every = cfg / "settings.json", json.dumps(SETTINGS, indent=2)
+        if not shared.exists() or shared.read_text(encoding="utf-8") != every:
+            part = shared.with_name(f"settings.{os.getpid()}.part")
+            part.write_text(every, encoding="utf-8")
+            os.replace(part, shared)
         key = user_env_value(b["key_var"]).strip()
         key_ok = bool(re.fullmatch(b["key_shape"], key))
         env = builder_env(args.builder, cfg, key or "not-set")
@@ -527,9 +544,15 @@ def main() -> int:
         prompt = prompt_for(repo, issue_no, title, task, args.pr, review)
         claude = find_claude()
         expect = b["model"].split("-")[0]
-        cmd = [claude, "-p", "--output-format", "stream-json", "--verbose", "--max-turns", str(args.max_turns)]
         stamp = time.strftime("%Y%m%d-%H%M%S")
         log = cfg / "runs" / f"{stamp}-{repo.replace('/', '_')}-{issue_no}{f'-pr{args.pr}' if args.pr else ''}.jsonl"
+        # The builder may run the task's check itself, whatever command it is. The rule is this
+        # run's own: two runs on two issues at once must not trade checks.
+        own = log.with_suffix(".settings.json")
+        own.write_text(json.dumps({**SETTINGS, "permissions": {
+            **SETTINGS["permissions"], "allow": ALLOW + [f"Bash({check}:*)"]}}, indent=2), encoding="utf-8")
+        cmd = [claude, "-p", "--output-format", "stream-json", "--verbose", "--max-turns", str(args.max_turns),
+               "--settings", str(own)]
         print(json.dumps({"repo": repo, "issue": issue_no, "pr": args.pr, "branch": branch, "base": base,
                           "worktree": str(wt), "claude": claude, "task_files": files_of(task),
                           "builder_env": sorted(env)}, indent=1))
@@ -614,8 +637,8 @@ def main() -> int:
             status = run_check(check, chk, check_env(env), out, args.check_timeout_min * 60)
         finally:
             if not remove_worktree(clone, chk):
-                print(f"Left behind: {chk}. A process the check started holds a file there;"
-                      " stop it, then delete the folder.", file=sys.stderr)
+                print(f"Left behind: {chk}. A process the check started holds a file there: stop"
+                      " the one whose command line names this folder, by its id, then delete the folder.", file=sys.stderr)
         if status != 0:
             why = f"ran past {args.check_timeout_min} minutes and was stopped" if status is None else "fails on its commit"
             gh.post(*where, f"{who} committed, but `{check}` {why}. Nothing was pushed.\n\n```\n"
