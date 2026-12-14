@@ -71,6 +71,11 @@ About N lines of code and M of tests.
   only, or U+0020 and U+00A0, and what a tab or a line break does. Measured on
   2026-12-13: a task said "spaces" and "digits", the builder chose for itself, and every
   finding of the review that followed came from those two words, not from the builder.
+- **Give no formatting rule the repository does not check,** such as a line width or
+  where to wrap. Where the layout of a line matters, give the exact text, already
+  wrapped. Measured on 2026-12-14: rules of "120 characters" cost GLM 10 of 16 searches
+  in one Xadd-in task and about 12 of 38 in the next, and a rule of "92 characters" cost
+  4 of 30 in mbi-skills (#102).
 - **The Tests list is the whole test plan.** The builder writes the tests it names and no
   others. Before the issue goes up, take each numbered rule under **What to build** and
   name the test that fails when that rule breaks. A rule that applies to every state, row
