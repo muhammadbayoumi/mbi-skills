@@ -1,6 +1,6 @@
 ---
 name: design-the-experience
-description: How anything a user sees or does in a product is designed before it is built — a page, a control, a state, a sentence, the steps of a task. The project's design system at its pin is the base; every element is mapped to it, every departure is shown to the owner side by side, the proposal passes a critical review, and only then is it built and opened as a PR. Use before changing any screen, page, panel, dialog, menu or ribbon, before writing interface copy, and whenever a design or UI review is asked for.
+description: How anything a user sees or does in a product is designed before it is built — a page, a control, a state, a sentence, the steps of a task. The project's design system at its pin is the base; every element is mapped to it, every departure is shown to the owner side by side, the proposal passes a critical review, and only then is it built and opened as a PR. Use before changing any screen, page, panel, dialog, menu or ribbon, or drawing a new one, a mock-up included; before writing interface copy; and whenever a design or UI review is asked for.
 ---
 
 # Designing what the user sees and does
@@ -58,6 +58,12 @@ hides what the option does to the page. Where an option shortens text, a second 
 shows where the full text appears: the tooltip open, the log expanded. The owner must be
 able to read every word before choosing.
 
+**A name or an icon is the owner's to choose**, on every path, the short one included: a
+product's, a module's or a command's name, and the icon beside it. It goes to them as three
+options, each drawn in place as a comparison is, the recommended one first with its reason.
+A name and an icon that a session picked and showed as done were struck on 2026-12-09: the
+owner asked for three of each instead.
+
 Nothing is final. When the pin moves, or the design system changes a rule, every departure
 that rested on the old rule is re-opened and shown again.
 
@@ -80,7 +86,8 @@ might, takes every stage.
    change shows is drawn before and after, through the harness, at every size the profile
    names for the surface, with the longest real text, every script, and the contrast of
    each changed colour computed. A value the design system does not hold is a departure:
-   it is shown side by side as the base requires, and the PR adds its mandate row.
+   it is shown side by side as the base requires, and its mandate row lands as stage 7
+   says.
 3. **The owner's confirmation** of those pictures, recorded on that study's record.
    Nothing is built before it.
 
@@ -130,9 +137,9 @@ shown:
 - **A gap** gets a source the profile's gap rule allows, cited with the reason it was
   chosen. Where the profile sets no gap rule: a widely followed official source — W3C
   (WCAG, WAI-ARIA, APG, CSS), ECMA-402, the platform's own guidance the profile names — or
-  a published design system for vocabulary only. The PR that builds it adds the gap row.
+  a published design system for vocabulary only. Its gap row lands as stage 7 says.
 - **The owner's preference, or a study-backed proposal**, gets the side-by-side comparison
-  described above. The PR that builds it adds the mandate row.
+  described above. Its mandate row lands as stage 7 says.
 - **An N that is a capability the backend lacks** is not a design gap. It goes to the owner
   as a decision, with the options and the measured cost of each, and the study waits for
   the answer.
@@ -158,8 +165,27 @@ styles. "Nothing is built" in stage 6 means nothing merges.
   as its own change the owner approves, and the profile names it when it lands. The host
   application running a development build counts as a harness when the profile says how
   each state is reached in it.
+- **A picture is taken only for what neither the code nor the accessibility tree can
+  say**, and the session names that question before it takes one. What the code holds is
+  read from it: a string, the controls a state shows, whether a control has an icon, the
+  colours of the product's own bitmaps. What is on screen is read from the tree, with
+  names, sizes and states: UI Automation on Windows, the DOM in a page. A picture is left
+  for what the owner chooses from, and for what the host draws or lays out where no tree
+  reports it. A width where the host folds a group is found by a script that resizes and
+  compares, never by a picture at each width; it goes on record in the profile, and is
+  measured again only when the change touches what decides it. Pictures for the owner are
+  captured by script, and the session looks at each composed image once before it is
+  sent, not at each shot. A state the host will not show a scripted session, such as a
+  tooltip that a synthetic hover does not open, is reported as not seen after two tries,
+  with its words from the code. The owner set this on 2026-12-10, pictures where they are
+  needed and not for everything, after two ribbon studies had looked at 761 pictures in
+  about four hours, most of them of Excel, two in five measuring widths by eye, chasing a
+  tooltip, or re-reading their own pictures.
 - **Use the shared components** and their tokens.
-- **Every size the profile names for the surface, and every theme.**
+- **Every size the profile names for the surface, and every theme on what the product
+  draws or supplies.** A surface the host draws natively, such as an Office ribbon or a
+  browser's toolbar, takes a theme pass only for what the product puts on it, such as its
+  own bitmaps. A change to its words, or to the host's own icons, needs none.
 - **Real data:** the project's own records, in every script and direction it holds, and the
   product's own strings — what the backend returns, or the client's copy as it ships —
   never prettier copy. A sentence the product does not produce is not shown.
@@ -193,7 +219,8 @@ styles. "Nothing is built" in stage 6 means nothing merges.
   reference · class. Each image shows every size side by side.
 - Send the images to the owner, and post the sheet on the study record.
 
-**Closes when** every state is rendered at every size in every theme.
+**Closes when** every state is rendered at every size, in every theme the list above asks
+for.
 
 ### 5 · The critical review
 
@@ -243,9 +270,10 @@ The owner sees:
 - the departures with their comparisons;
 - the review's result.
 
-The answer is recorded on the study record. **Nothing is built before it.** An interface
-question is not handed to the owner to answer; the study answers it from the sources, and
-the owner reviews the answer.
+The answer is recorded on the study record. **Nothing is built before it.** A question of
+how the interface behaves is not handed to the owner to answer; the study answers it from
+the sources, and the owner reviews the answer. A name or an icon is the owner's, as the
+base says.
 
 ### 7 · Building it
 
@@ -261,7 +289,9 @@ the owner reviews the answer.
     hover brings back the style the test reads.
 - Then the change, using the shared components. Then break the fix on purpose and watch the
   tests fail.
-- The gap and mandate rows from stage 3 land in the record of departures in the same PR.
+- The gap and mandate rows from stage 3 land in the record of departures through this PR.
+  Where the profile puts that record in another repository, they land through a PR there
+  that links this one and merges before it.
 
 ### 8 · The PR
 
