@@ -60,3 +60,9 @@ survives it, and the argument in the PR body beside its own diff.
 The guards run in CI on GitHub and nowhere else automatically. Locally they are
 `python -m pytest tests/ -q`, and a green there is the whole suite — this repository has
 no second runner and no browser tier.
+
+## Also, because `mbi-handoff` and `mbi-delegate` read it
+
+**Who merges a builder's pull request:** the session that reviewed it, once `review`'s
+gate is clean and CI is green on its head SHA. The owner's words, 2026-12-14:
+«كمل مع الاخذ فى الاعتبار البناء ل GLM والمراجعة والدمك لك».

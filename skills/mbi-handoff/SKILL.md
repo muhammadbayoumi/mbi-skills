@@ -71,6 +71,23 @@ About N lines of code and M of tests.
   only, or U+0020 and U+00A0, and what a tab or a line break does. Measured on
   2026-12-13: a task said "spaces" and "digits", the builder chose for itself, and every
   finding of the review that followed came from those two words, not from the builder.
+- **The Tests list is the whole test plan.** The builder writes the tests it names and no
+  others. Before the issue goes up, take each numbered rule under **What to build** and
+  name the test that fails when that rule breaks. A rule that applies to every state, row
+  or kind gets a case for each one, not only for the ones whose values changed. A rule with
+  a refusal gets a case for the refusal. And an input that a check earlier in the code
+  would stop gets a case that reaches the rule under test. Measured on 2026-12-14: in three
+  Xadd-in tasks, each case missing from the list was missing from the pull request, and its
+  review ranked it should fix (#93).
+- **Prescribe from the one source.** Before a task prescribes a value or a rule, search the
+  code for the place that already holds it: a name, a limit, a sentence, the function that
+  decides. The task names that place, and the code and the tests' expectations both use it.
+  A test that types a copy fails the code that keeps the rule once the source changes, and
+  passes the code that breaks it. Type a value only where the value itself is what was
+  approved, such as a sentence the owner approved word for word. Even then, build any part
+  the project renames in one place by design, such as the product name, from that place.
+  Measured on 2026-12-14: three Xadd-in tasks asked for a typed copy of the product's
+  name, and each review ranked it should fix (#92).
 - **Name every invisible or look-alike character by its code point, and ask for it in the
   code the same way** (`chr(0xA0)` in Python), never as the character itself. Invisible
   is a no-break space, a direction mark or a zero-width space. A look-alike passes for a
@@ -79,6 +96,11 @@ About N lines of code and M of tests.
   literal U+00A0 into the source, then spent 15 of its 43 edits on changes that came out
   identical, and built a backslash from `chr(92)`. Other Arabic, and any text that reads
   as itself, stays as it is written: the owner's projects hold Arabic.
+- **Name each file under Files by its full path from the repository's root, one per
+  line.** `mbi-delegate`'s launcher takes each name in backticks there as one whole path,
+  so a folder or a bare file name matches nothing, and a build that changes such a file is
+  refused. Measured on 2026-12-14: a **Files** list that named a folder, then bare file
+  names, had a correct build refused after 62 turns (#91).
 - **Name the check exactly as this repository runs it.** The builder runs it before it
   pushes, and CI runs it after.
 - **Say what is out of scope,** or a diligent builder adds it.
@@ -144,8 +166,9 @@ When the owner asks for it («راجع PR <N>»):
 3. **The summary opens with the counts and the SHA,** like "must fix 1 · should fix 2 at
    `<sha>`", and ends with the block below.
 4. **Clean is `review`'s: no must fix and no should fix.** The summary then says "Clean
-   at `<sha>`", and the owner is told it is ready for their merge. Claude merges only on
-   the owner's word.
+   at `<sha>`". Who merges comes from the project's review profile. Where the profile
+   names no one, the owner is told it is ready for their merge, and Claude merges only
+   on their word.
 
 The block that ends a review that is not clean:
 
