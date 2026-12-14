@@ -89,7 +89,12 @@ example, user-facing text read against the project's writing guide.*
 
 ## Also, because the tests dimension acts on it
 
+*For the mutant runner beside the skill: the test command, with `{test}` where one test's
+filter goes; and, where the `dotnet test` defaults do not fit, the patterns of a run that
+passed, of a failed test, of its message, and of a run in which no test ran.*
+
 *Suites the main test runner never reaches, browser or integration tiers that a local
 green does not run, and anything else that makes a tests verdict cover less than it
 sounds like. Where a failure of the project's UI code opens a modal dialog, how a mutant
-of that code runs on a desktop of its own, with a kill timeout.*
+of that code runs on a desktop of its own, with a kill timeout: the runner's `--launcher`
+and `--timeout`.*
