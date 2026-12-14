@@ -245,6 +245,15 @@ agent carries the session's whole context into every turn of its own, and it rea
 change through the orchestrator's account of it — the view a review exists to get away
 from. The brief file already holds what the agent needs.
 
+**Every agent reads the change from one review pack, which the orchestrator builds once,
+after the green and before the first agent starts.** The pack is a folder beside the
+briefs. It holds the diff at the head SHA (`gh pr diff <n>`), and the list of the files
+the diff touches with each hunk's line range. Each brief names the pack's folder and the
+head SHA, and tells its agent to start from the pack, never to fetch the diff or list the
+files again. A head that moves after the pack is built gets a new pack before any agent
+reads it. Measured on 2026-12-14 (#131): five reviewers of one PR each read the same diff
+and files on their own, and one round cost 14 to 17M input-token equivalents.
+
 **The model follows the question, never the budget.** The owner set this on 2026-12-14,
 asking for criteria rather than one cheaper model for every reviewer:
 - **Opus 5.5, the model the owner chose for judgment on 2026-12-14,** for every
