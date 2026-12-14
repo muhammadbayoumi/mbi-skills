@@ -56,12 +56,13 @@ them, never a defence that settles a finding.
 
 ## When the owner asks for one
 
-One dimension at a time, stopping after each for their word. Per issue:
+One dimension at a time, stopping after each for their word. Each issue is put to them as
+`put-it-to-the-owner` says, with:
 
 - the problem, with `file:line`
-- two or three options, **including "do nothing"**
+- two or three options, **including "do nothing"**, the recommended one first, its reason
+  mapped to the preferences in the rules document
 - per option: the effort, the risk, the blast radius, the maintenance burden
-- the recommendation, mapped to the preferences in the rules document
 
 ## The merge gate
 
