@@ -7,9 +7,11 @@ changed the way code is changed — in a branch, with a review, and with a way b
 |---|---|
 | `record-it` | where work is kept: the command for each kind of record and each kind of question |
 | `review` | the five dimensions, the ranks, the merge gate and what a pass may spend |
+| `mbi-delegate` | how Claude runs a builder agent from inside the session (GLM today): a launcher gives it a worktree, keeps the session's credentials out of its tools, checks its work and opens the PR, and Claude reviews it until it is clean |
 | `design-the-experience` | how anything a user sees or does is designed before it is built: the base, its departures, the mock-up and its review |
 | `diagnosing-bugs` | how a bug is diagnosed before it is fixed: a loop that goes red on the symptom, hypotheses that predict, and a stop for the owner's word |
 | `skill-feedback` | how any session, in any project, records that a skill failed, went stale or is missing |
+| `mbi-handoff` | how work goes to a builder agent outside the session (GLM in ZCode today): a task it can build alone from the issue, and a review of its pull request in comments it can act on |
 
 The owner reads [`skills.ar.md`](skills.ar.md): one Arabic page with a section for every
 skill here, this repository's own included. A change that adds, renames or removes a
