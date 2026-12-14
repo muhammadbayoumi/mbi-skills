@@ -387,10 +387,14 @@ def run_check(command: str, cwd: Path, env: dict, out: Path, timeout_s: int) -> 
 
 def run_builder(cmd: list[str], cwd: Path, env: dict, prompt: str, log: Path, timeout_s: int,
                 expect_model: str, secret: str) -> tuple[dict, dict, str | None, int]:
-    """Run the builder and keep its whole stream, masked. Stop it at once when its first line
+    """Run the builder and keep its stream, masked, through its last result. Stop it at once when its first line
     shows it is not isolated, when the model's server refuses the key, and when the very first
     request is refused for quota. Returns (init, result, problem, exit code)."""
     init, result, spoke = {}, {}, False
+    # The builder's running background tasks, as its last background_tasks_changed line lists
+    # them. A result while one runs is not the builder's last: Claude Code starts another turn
+    # when the task ends.
+    running = []
     fired = threading.Event()
     with log.open("w", encoding="utf-8") as out:
         # Its own process group on POSIX, so that kill_tree stops what it started too: a test
@@ -438,12 +442,15 @@ def run_builder(cmd: list[str], cwd: Path, env: dict, prompt: str, log: Path, ti
                         why = ("the key is wrong" if status in (401, 403) else
                                "the key is not a Coding Plan key, or the plan's quota is used up")
                         return init, result, f"the model's server refused the request: {status} {msg.get('error')} ({why})", 8
+                if kind == ("system", "background_tasks_changed"):
+                    running = msg.get("tasks") or []
                 if msg.get("type") == "result":
                     result = msg
-                    break
-            # The result is the builder's last line: stop reading there, and stop its tree while
-            # the builder still names it. A process it left on its output would hold the read to
-            # the time limit, and one left in the worktree would hold the folder.
+                    if not running:
+                        break
+            # A result with no background task running is the builder's last line: stop reading there,
+            # and stop its tree. When the builder ended on its own, a process it left running may
+            # survive: on Windows the builder has usually exited before this line reaches it (#78).
             kill_tree(p)
         finally:
             timer.cancel()
