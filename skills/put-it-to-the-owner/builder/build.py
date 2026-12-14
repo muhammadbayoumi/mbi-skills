@@ -2,9 +2,9 @@
 
     python -I build.py --model <the model's .py file> --out index.html
 
-A skeleton. A page starts as a copy of this folder, in the place the project keeps its
-pages. The part marked QUESTION is then rewritten for the decision at hand, and the rest
-stays as it is. The standard library only.
+A skeleton. A page starts as a copy of this folder, outside the repository; record-it
+keeps the finished page. The part marked QUESTION is then rewritten for the decision at
+hand, and the rest stays as it is. The standard library only.
 
 Every number the page shows comes from the model through `Values`: `put` keeps a value
 the model gave, or was given, and `show` writes it into an element that names it. Before
@@ -16,20 +16,22 @@ changes. Text inside <cite>, <code> and <time> is a source, a name or a date, an
 read for numbers.
 
 On success it prints the question for the question tool, as JSON: the options in the
-page's order, the recommended one first, each with its numbers and its section.
+page's order, the recommended one first with its reason and its source, each with its
+numbers and its section. A warning the model gives while the options are computed goes
+on the page, in the model's words, and `check` stops the build when one is missing.
 """
 from __future__ import annotations
 
 import argparse
 import html
 import importlib.util
-import itertools
 import json
 import math
 import pathlib
 import re
 import sys
 import types
+import warnings
 from dataclasses import dataclass
 from html.parser import HTMLParser
 
@@ -65,27 +67,45 @@ def load(path: pathlib.Path) -> types.ModuleType:
     return module
 
 
-_PATCHES = itertools.count(1)
-
-
 def patched(path: pathlib.Path, edits: list[tuple[str, str]]) -> types.ModuleType:
     """The model with `edits` made in memory, for an option the model does not hold yet.
-    Its file is never written. Each edit must match exactly once: an edit that matched
-    nothing would patch nothing, and the page would draw today's model under the option's
-    name."""
+    Its file is never written. Each edit replaces one whole line, which must stand in the
+    model exactly once. An edit that matched nothing would patch nothing, and one that
+    matched inside another name would patch that name; either way the page would draw
+    another model under the option's name. The variant runs under the model's own name,
+    with the model's neighbours imported afresh, so that a helper which imports the model,
+    or a module the model sets, sees the variant and not today's model. A neighbour is a
+    module imported from the model's folder by its own name; a library installed under
+    that folder, in a virtual environment, is not one, and is not imported twice."""
     path = pathlib.Path(path).resolve()
     _beside(path)
     source = path.read_text(encoding="utf-8")
     for old, new in edits:
-        count = source.count(old)
+        line = re.compile(r"(?m)^([ \t]*)" + re.escape(old.strip()) + r"[ \t]*$")
+        count = len(line.findall(source))
         if count != 1:
-            raise BuildError(f"the patch {old!r} matches {count} times in the model, not once")
-        source = source.replace(old, new)
-    name = f"{path.stem}_patched_{next(_PATCHES)}"
-    module = types.ModuleType(name)
+            raise BuildError(f"the patch {old!r} matches {count} whole lines in the model, "
+                             f"not one")
+        source = line.sub(lambda m: m.group(1) + new.strip(), source)
+
+    def neighbour(name: str, module: types.ModuleType) -> bool:
+        file = getattr(module, "__file__", None)
+        where = path.parent.joinpath(*name.split("."))
+        return bool(file) and pathlib.Path(file).resolve() in {
+            where.with_suffix(".py").resolve(), (where / "__init__.py").resolve()}
+
+    saved = dict(sys.modules)
+    for name, module in saved.items():         # the model and its neighbours, as imported
+        if neighbour(name, module):
+            del sys.modules[name]
+    module = types.ModuleType(path.stem)
     module.__file__ = str(path)
-    sys.modules[name] = module
-    exec(compile(source, f"{path.name} (patched)", "exec"), module.__dict__)
+    sys.modules[path.stem] = module
+    try:
+        exec(compile(source, f"{path.name} (patched)", "exec"), module.__dict__)
+    finally:
+        sys.modules.clear()                    # today's model and its neighbours again
+        sys.modules.update(saved)
     return module
 
 
@@ -133,11 +153,15 @@ class _Numbers(HTMLParser):
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
-        self.open: list[tuple[str, str | None]] = []
+        self.open: list[tuple[str, str | None, bool]] = []
         self.found: list[tuple[str | None, str]] = []
+        self.warnings: list[str] = []      # the text of each element marked data-warning
 
     def handle_starttag(self, tag, attrs):
-        self.open.append((tag, dict(attrs).get("data-key")))
+        attrs = dict(attrs)
+        self.open.append((tag, attrs.get("data-key"), "data-warning" in attrs))
+        if "data-warning" in attrs:
+            self.warnings.append("")
 
     def handle_endtag(self, tag):
         for i in range(len(self.open) - 1, -1, -1):
@@ -146,19 +170,28 @@ class _Numbers(HTMLParser):
                 return
 
     def handle_data(self, data):
-        if any(tag in NOT_READ for tag, _ in self.open):
+        if any(warning for _, _, warning in self.open):
+            self.warnings[-1] += data          # the model's own words, checked as a whole
             return
-        key = next((key for _, key in reversed(self.open) if key), None)
+        if any(tag in NOT_READ for tag, _, _ in self.open):
+            return
+        key = next((key for _, key, _ in reversed(self.open) if key), None)
         self.found += [(key, match.group()) for match in NUMBER.finditer(data)]
 
 
-def check(page: str, values: Values) -> int:
+def check(page: str, values: Values, heard: list[str] | tuple[str, ...] = ()) -> int:
     """Stop the build unless every number on the page is a value the model gave, at the
-    digits shown. Returns how many numbers it read."""
+    digits shown, and unless the page carries every warning the model gave (`heard`), and
+    no other. Returns how many numbers it read."""
     reader = _Numbers()
     reader.feed(page)
     reader.close()
     wrong = []
+    warned = [text.strip() for text in reader.warnings]
+    wrong += [f"the page shows a warning the model never gave: {text!r}"
+              for text in warned if text not in heard]
+    wrong += [f"the model warned, and the page does not say so: {message!r}"
+              for message in heard if message not in warned]
     for key, text in reader.found:
         if key is None:
             wrong.append(f"{text!r} stands on the page with nothing tying it to the model")
@@ -204,6 +237,13 @@ def check_options(options: list[Option]) -> None:
     for o in options:
         if 'data-key="' not in o.outcome:
             raise BuildError(f"option {o.letter} does not say with a number what the output becomes")
+        # A key named for an option belongs on that option's card only: written under
+        # another letter, the card would show another option's numbers and still pass.
+        for part in (o.title, o.outcome, o.drawing, o.reason, o.source):
+            for key in re.findall(r'data-key="([^"]*)"', part):
+                owner = key.partition(".")[0]
+                if owner in letters and owner != o.letter:
+                    raise BuildError(f"option {o.letter} shows {key}, which is option {owner}'s")
 
 
 def card(o: Option) -> str:
@@ -218,10 +258,15 @@ def card(o: Option) -> str:
 
 
 def for_the_question(title: str, options: list[Option]) -> dict:
+    def described(o: Option) -> str:
+        """What the option gives, and for the recommended one, why and on what source."""
+        why = f" {plain(o.reason)} {plain(o.source) or WORDS['own']}" if o.recommended else ""
+        return f"{plain(o.outcome)}{why} {WORDS['section'].format(letter=o.letter)}"
+
     return {"question": plain(title), "options": [
         {"label": f"{o.letter} · {plain(o.title)}"
                   + (f" ({WORDS['recommended']})" if o.recommended else ""),
-         "description": f"{plain(o.outcome)} {WORDS['section'].format(letter=o.letter)}"}
+         "description": described(o)}
         for o in options]}
 
 
@@ -260,15 +305,20 @@ def question(model_path: pathlib.Path, v: Values) -> tuple[str, str, list[Option
         return (f"{v.show(o + '.area')} mm² of steel, {v.show(o + '.gap')} mm clear between "
                 f"the bars, under {v.show(o + '.cover')} mm of cover.")
 
+    def option(o: str, more: str = "", **kw) -> Option:
+        """An option built from its letter once, so its card can only show its own numbers."""
+        return Option(o, named(o) + more, outcome(o), section(v, o), **kw)
+
     options = [
-        Option("A", named("A"), outcome("A"), section(v, "A"), recommended=True,
+        option("A", recommended=True,
                reason="As much steel as C, with a wider gap, at the cover the model already holds."),
-        Option("B", named("B"), outcome("B"), section(v, "B")),
-        Option("C", f"{named('C')} under a deeper cover", outcome("C"), section(v, "C")),
+        option("B"),
+        option("C", " under a deeper cover"),
     ]
     title = "Which bars go across the beam?"
     lead = (f"One row of bars across a beam {v.show('beam.width')} mm wide, drawn to scale. "
-            "Every number and every drawing on this page comes from the model.")
+            "The beam and each option's bars are given to the model; every other number on "
+            "this page, and every drawing, comes from it.")
     return title, lead, options
 
 
@@ -313,13 +363,28 @@ def section(v: Values, o: str) -> str:
 
 def build(model: pathlib.Path, out: pathlib.Path) -> dict:
     """Write the page, checked, and return the question that goes with it."""
+    out = pathlib.Path(out)
+    if out.resolve() in {pathlib.Path(p).resolve() for p in (model, TEMPLATE, LAYOUT_CHECK, __file__)}:
+        raise BuildError(f"--out {out} is the model or one of the builder's own files")
+    # A build that fails leaves no page: the layout pass and the publish read this path.
+    out.unlink(missing_ok=True)
     values = Values()
-    title, lead, options = question(model, values)
+    # What the model says about its numbers goes on the page, every time it says it; what a
+    # library says about its own code does not.
+    with warnings.catch_warnings(record=True) as said:
+        warnings.simplefilter("always")
+        for about_code in (DeprecationWarning, PendingDeprecationWarning, ImportWarning,
+                           ResourceWarning):
+            warnings.simplefilter("ignore", about_code)
+        title, lead, options = question(model, values)
+    heard = list(dict.fromkeys(str(w.message).strip() for w in said))
     check_options(options)
     page = TEMPLATE.read_text(encoding="utf-8")
     for name, text in {
         "LANG": LANG, "DIR": DIR, "PAGE_TITLE": html.escape(plain(title)),
         "TITLE": title, "LEAD": lead, "OPTIONS": "".join(card(o) for o in options),
+        "WARNINGS": "".join(f'<p class="warning" data-warning>{html.escape(m)}</p>'
+                            for m in heard),
         "LAYOUT_CHECK": LAYOUT_CHECK.read_text(encoding="utf-8").strip(),
     }.items():
         if "{{" + name + "}}" not in page:
@@ -328,8 +393,8 @@ def build(model: pathlib.Path, out: pathlib.Path) -> dict:
     left = sorted(set(re.findall(r"\{\{\w+\}\}", page)))
     if left:
         raise BuildError(f"the template still holds {left}")
-    check(page, values)
-    pathlib.Path(out).write_text(page, encoding="utf-8", newline="\n")
+    check(page, values, heard)
+    out.write_text(page, encoding="utf-8", newline="\n")
     return for_the_question(title, options)
 
 

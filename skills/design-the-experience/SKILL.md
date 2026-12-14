@@ -48,9 +48,10 @@ impose — a typeface, an accent, an overlay or a toast left out — is a depart
 specifies the point, its version and the alternative side by side; for a gap, the proposal
 and the source it rests on — as an image or an HTML page, with the measurements that
 decide it (contrast, width, count of steps). The owner chooses from the picture, not from
-a description. A departure the owner approves becomes a row in the record of departures
-the profile names: a gap row or a mandate row, with its reason. A source the profile bars
-governs nothing the design system covers.
+a description, and the choice is put to them as `put-it-to-the-owner` says. A departure
+the owner approves becomes a row in the record of departures the profile names: a gap row
+or a mandate row, with its reason. A source the profile bars governs nothing the design
+system covers.
 
 The comparison is drawn the way the mock-up is: the whole surface, its frame included, at
 every size the profile names for it, side by side, one image per option. A cropped strip
@@ -60,7 +61,7 @@ able to read every word before choosing.
 
 **A name or an icon is the owner's to choose**, on every path, the short one included: a
 product's, a module's or a command's name, and the icon beside it. It goes to them as three
-options, each drawn in place as a comparison is, the recommended one first with its reason.
+options, each drawn in place as a comparison is, put as `put-it-to-the-owner` says.
 A name and an icon that a session picked and showed as done were struck on 2026-12-09: the
 owner asked for three of each instead.
 
@@ -141,8 +142,8 @@ shown:
 - **The owner's preference, or a study-backed proposal**, gets the side-by-side comparison
   described above. Its mandate row lands as stage 7 says.
 - **An N that is a capability the backend lacks** is not a design gap. It goes to the owner
-  as a decision, with the options and the measured cost of each, and the study waits for
-  the answer.
+  as a decision, with the options and the measured cost of each, put as
+  `put-it-to-the-owner` says, and the study waits for the answer.
 - A design-system value that fails a WCAG criterion is **not** quietly replaced. First look
   for a composition that keeps the system's values and passes; only then offer a
   departure. For example, a warning colour that fails 4.5:1 as small text on white can go

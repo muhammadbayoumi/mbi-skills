@@ -23,11 +23,23 @@ them that way.
 
 ## Every open question, as choices
 
-Every open question goes to the owner as choices.
+Every open question goes to the owner as choices, whichever skill raised it. This skill
+says how a question is put. A skill that owns a kind of question says what goes into it,
+and points here:
+
+- `design-the-experience`: a departure from the design system, as its side-by-side
+  comparison; a name or an icon, as three options drawn in place; a capability the
+  backend lacks, with the measured cost of each option.
+- `review`, when the owner asks for a review: "do nothing" among the options, and each
+  option's effort, risk, blast radius and maintenance burden.
+- `diagnosing-bugs`: fix as proposed, another way, or leave it.
+
+Whatever the kind:
 
 - **The recommended choice comes first, with its reason.**
 - **Each choice says, with numbers, what the output becomes**: the bars, the widths, the
-  counts, the warnings it gives. Its name alone says nothing the owner can weigh.
+  counts, the warnings it gives. Its name alone says nothing the owner can weigh. A name
+  or an icon has no numbers; it is drawn in place instead.
 - **The source of each recommendation is cited**: the clause, the project's rule, a
   measurement, the owner's earlier answer. A recommendation that no source settles is
   marked as the session's own.
@@ -40,12 +52,15 @@ is drawn side by side, in the drawing kinds and the style the profile names: for
 reinforcement, an elevation, sections and a bar schedule; for a UI, windows to scale.
 
 - **Built from the project's own model, never from typed numbers.** The builder imports
-  the model the way the profile says, and computes every number from it. For an option
-  the model does not hold yet, the builder patches the model in memory; the model's file
-  does not change before the owner has chosen.
+  the model the way the profile says. What the question is about and what each option
+  sets, such as the beam and the bars, are given to the model by name. Every number that
+  follows from them comes from the model. For an option the model does not hold yet, the
+  builder patches the model in memory; the model's file does not change before the owner
+  has chosen.
 - **Checked by its builder.** The builder asserts every number the page shows against
-  the model. It writes no page while a number differs from the model, or while a number
-  stands on the page with nothing tying it to the model.
+  the model. It writes no page while a number differs from the model, while a number
+  stands on the page with nothing tying it to the model, or while a warning the model
+  gave is missing from the page.
 - **Checked for layout by script, not by looking at screenshots.** When the page loads,
   a bounding-box pass runs over every drawing. It marks each label that overlaps another
   or runs past the edge of its drawing, and reports them as text. The session reads that
@@ -59,7 +74,9 @@ reinforcement, an elevation, sections and a bar schedule; for a UI, windows to s
 template, in light and dark; `build.py`, which imports the model, computes each option,
 asserts each number shown, writes the page, and prints each option's line for the
 question from the same numbers; and the overlap check the page runs on load. A page
-starts as a copy of that folder, in the place the profile says pages go.
+starts as a copy of that folder, in a folder of its own outside the repository, and is
+built and rendered there. `record-it` keeps it from that folder, and the session's
+worktree is never touched.
 
 ## Asking
 
@@ -75,7 +92,6 @@ its date, as `record-it` says. The page and its builder are kept as `record-it` 
 
 ## What is not put to the owner
 
-- **A question the sources settle.** The session answers it from them, and cites them
-  instead of asking.
-- **A departure from the design system.** It goes through `design-the-experience`, which
-  shows it to the owner side by side in its own way.
+**A question the sources settle.** The session answers it from them, and cites them
+instead of asking. A question of how an interface behaves is one of these:
+`design-the-experience`'s study answers it, and the owner reviews the answer.

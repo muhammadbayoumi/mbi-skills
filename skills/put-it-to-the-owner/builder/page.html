@@ -21,6 +21,8 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.2;margin:0 0 8px}
 h2{font-size:19px;line-height:1.3;margin:0 0 8px}
 p{margin:0 0 10px;max-width:75ch}
 .lead{color:var(--mute)}
+/* Each warning the model gave while the options were computed, in its own words. */
+.warning{border-inline-start:3px solid var(--measure);padding-inline-start:10px;color:var(--measure);font-weight:600}
 .options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
 .option{border:1px solid var(--line);border-radius:8px;padding:14px 16px}
 .option.recommended{border:2px solid var(--accent)}
@@ -46,6 +48,7 @@ svg text.overlap{fill:var(--measure);stroke:var(--measure);stroke-width:.6px}
 <header>
 <h1>{{TITLE}}</h1>
 <p class="lead">{{LEAD}}</p>
+<div class="warnings">{{WARNINGS}}</div>
 </header>
 <main>
 <div class="options">{{OPTIONS}}</div>
