@@ -440,7 +440,11 @@ def run_builder(cmd: list[str], cwd: Path, env: dict, prompt: str, log: Path, ti
                         return init, result, f"the model's server refused the request: {status} {msg.get('error')} ({why})", 8
                 if msg.get("type") == "result":
                     result = msg
-            p.wait()
+                    break
+            # The result is the builder's last line: stop reading there, and stop its tree while
+            # the builder still names it. A process it left on its output would hold the read to
+            # the time limit, and one left in the worktree would hold the folder.
+            kill_tree(p)
         finally:
             timer.cancel()
             if p.poll() is None:

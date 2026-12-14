@@ -352,6 +352,25 @@ def test_a_builder_stopped_at_its_time_limit_takes_what_it_started_with_it(tmp_p
     assert time.monotonic() - start < 30
 
 
+def test_a_builder_that_finished_is_not_held_by_what_it_left_running(tmp_path):
+    """A finished builder with a child on its output held the launcher to its time limit, which
+    then called the run unfinished and pushed nothing (the architecture review of #87)."""
+    beat = tmp_path / "beat"
+    child = f"import time\nfor _ in range(40):\n    open({str(beat)!r}, 'a').write('.')\n    time.sleep(0.5)\n"
+    start = time.monotonic()
+    (_, result, problem, code), _ = fake(tmp_path, INIT, then=(
+        "import subprocess\n"
+        f"subprocess.Popen([sys.executable, '-c', {child!r}], stdout=sys.stdout)\n"
+        "time.sleep(1)\n"
+        f"print(json.dumps({RESULT!r}), flush=True)\n"
+        "time.sleep(3)\n"), timeout_s=8)
+    assert (code, problem) == (0, None) and result["type"] == "result"
+    assert time.monotonic() - start < 6
+    size = beat.stat().st_size
+    time.sleep(2)
+    assert beat.stat().st_size == size, "what the builder left running was not stopped"
+
+
 def test_the_run_log_is_masked(tmp_path):
     _, log = fake(tmp_path, INIT, {"type": "assistant", "text": f"s3cret! {KEY}"}, RESULT)
     assert "s3cret!" not in log and KEY not in log and "<masked>" in log
