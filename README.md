@@ -15,7 +15,7 @@ changed the way code is changed — in a branch, with a review, and with a way b
 | `mbi-handoff` | how work goes to a builder agent outside the session (GLM in ZCode today): a task it can build alone from the issue, and a review of its pull request in comments it can act on |
 
 Every name starts with `mbi-`, the family the owner chose on 2026-12-14 (#64). No native
-skill or command of Claude Code, Codex, GLM, Kimi or Antigravity starts with it, so none
+skill or command of Claude Code, Codex, Kimi, ZCode or Antigravity starts with it, so none
 shadows one of these and none of these shadows one. A new skill takes the same prefix.
 
 The owner reads [`skills.ar.md`](skills.ar.md): one Arabic page with a section for every

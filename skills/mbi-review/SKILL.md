@@ -6,16 +6,15 @@ description: How a change is reviewed, and the gate it passes before it merges. 
 # Review
 
 **The project's half of this skill is `.claude/mbi-review-profile.md`, at the root of the
-repository the change is in. Read it first.** It carries what this file cannot know. Its
-sections, and what goes in each, are set out once, in `profile-template.md` beside this
-file (`${CLAUDE_SKILL_DIR}/profile-template.md`); a project without a profile builds one
-from a copy of that template. **A project with no profile is reviewed on what is here and
-the report says so**, naming each section of the template it could not ground — left
-unsaid, the performance dimension judges against nothing and comes back clean.
-
-Until a project renames it (muhammadbayoumi/mbi-skills#115), its profile may still carry
-the name from before this skill was `mbi-review`: `.claude/review-profile.md`. Read that
-file then.
+repository the change is in. Read it first.** Where that file is absent, a project that
+has not renamed it yet (muhammadbayoumi/mbi-skills#115) still keeps it under the skill's
+old name, `.claude/review-profile.md`: read that one instead. It carries what this file
+cannot know. Its sections, and what goes in each, are set out once, in
+`profile-template.md` beside this file (`${CLAUDE_SKILL_DIR}/profile-template.md`); a
+project without a profile builds one from a copy of that template. **A project with no
+profile is reviewed on what is here and the report says so**, naming each section of the
+template it could not ground — left unsaid, the performance dimension judges against
+nothing and comes back clean.
 
 The trunk is the branch pull requests merge into; the commands below write `main`.
 

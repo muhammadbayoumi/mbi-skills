@@ -5,17 +5,15 @@ description: How an open decision goes to the owner — as choices, the recommen
 
 # Putting a decision to the owner
 
-**The project's half of this skill is `.claude/mbi-ask-profile.md`, at the root
-of the repository the work is in. Read it before the first page.** It names the model a
-page is built from, the drawing kinds, the drawing style, and where pages go. Its sections
-are set out once, in `profile-template.md` beside this file
-(`${CLAUDE_SKILL_DIR}/profile-template.md`). **A project with no profile is served on what
-is here, and the session says so**: it names the model it built the page from, and offers
-to build the profile from the template.
-
-Until a project renames it (muhammadbayoumi/mbi-skills#115), its profile may still carry
-the name from before this skill was `mbi-ask`: `.claude/put-it-to-the-owner-profile.md`.
-Read that file then.
+**The project's half of this skill is `.claude/mbi-ask-profile.md`, at the root of the
+repository the work is in. Read it before the first page.** Where that file is absent, a
+project that has not renamed it yet (muhammadbayoumi/mbi-skills#115) still keeps it under
+the skill's old name, `.claude/put-it-to-the-owner-profile.md`: read that one instead. It
+names the model a page is built from, the drawing kinds, the drawing style, and where
+pages go. Its sections are set out once, in `profile-template.md` beside this file
+(`${CLAUDE_SKILL_DIR}/profile-template.md`). **A project with no profile is served on
+what is here, and the session says so**: it names the model it built the page from, and
+offers to build the profile from the template.
 
 **The owner chooses from what they can see, and every number they see comes from the
 project.** On 2026-12-09 the owner asked for every open question as choices, with the

@@ -6,14 +6,13 @@ description: How a bug, a wrong number or a slowdown is diagnosed before anythin
 # Diagnosing bugs
 
 **The project's half of this skill is `.claude/mbi-diagnose-profile.md`, at the root of
-the repository the bug is in. Read it first.** It names the loops the project has, what a
-loop never runs against, and where the evidence is. Its sections are set out once, in
-`profile-template.md` beside this file (`${CLAUDE_SKILL_DIR}/profile-template.md`). **A
-project with no profile is diagnosed on what is here, and the report says so.**
-
-Until a project renames it (muhammadbayoumi/mbi-skills#115), its profile may still carry
-the name from before this skill was `mbi-diagnose`:
-`.claude/diagnosing-bugs-profile.md`. Read that file then.
+the repository the bug is in. Read it first.** Where that file is absent, a project that
+has not renamed it yet (muhammadbayoumi/mbi-skills#115) still keeps it under the skill's
+old name, `.claude/diagnosing-bugs-profile.md`: read that one instead. It names the loops
+the project has, what a loop never runs against, and where the evidence is. Its sections
+are set out once, in `profile-template.md` beside this file
+(`${CLAUDE_SKILL_DIR}/profile-template.md`). **A project with no profile is diagnosed on
+what is here, and the report says so.**
 
 **Nothing is fixed before the owner's word.** The diagnosis ends in a report — the cause,
 its evidence, the proposed fix — and stops. The word is the owner's answer to that report:

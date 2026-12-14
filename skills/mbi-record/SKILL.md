@@ -6,17 +6,15 @@ description: Where work is kept — the gh and git command for each kind of reco
 # The tools, not the files
 
 **The project's half of this skill is `.claude/mbi-record-profile.md`, at the root of the
-repository the work is in. Read it before the first command.** It carries what this file
-cannot know — where the record lives, how the project records, its legacy records, and
-where its artifact pages go — in the sections `profile-template.md` beside this file
-(`${CLAUDE_SKILL_DIR}/profile-template.md`) sets out. Where the profile puts the record in
-another repository, every command below takes that repository (`-R <owner>/<repo>`, or
-`GH_REPO=<owner>/<repo>` for `gh api`); where it names another tool, that tool's commands
-replace the table's.
-
-Until a project renames it (muhammadbayoumi/mbi-skills#115), its profile may still carry
-the name from before this skill was `mbi-record`: `.claude/record-it-profile.md`. Read
-that file then.
+repository the work is in. Read it before the first command.** Where that file is absent,
+a project that has not renamed it yet (muhammadbayoumi/mbi-skills#115) still keeps it
+under the skill's old name, `.claude/record-it-profile.md`: read that one instead. It
+carries what this file cannot know — where the record lives, how the project records, its
+legacy records, and where its artifact pages go — in the sections `profile-template.md`
+beside this file (`${CLAUDE_SKILL_DIR}/profile-template.md`) sets out. Where the profile
+puts the record in another repository, every command below takes that repository (`-R
+<owner>/<repo>`, or `GH_REPO=<owner>/<repo>` for `gh api`); where it names another tool,
+that tool's commands replace the table's.
 
 **A project with no profile keeps its record in its own repository's issues, by the
 defaults below.** Before trusting that, look at the repository's root and under `docs/`

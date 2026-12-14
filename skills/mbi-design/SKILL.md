@@ -5,17 +5,16 @@ description: How anything a user sees or does in a product is designed before it
 
 # Designing what the user sees and does
 
-**The project's half of this skill is `.claude/mbi-design-profile.md`, at the
-root of the repository the work is in. Read it before the first stage.** It carries what
-this file cannot know. Its sections, and what goes in each, are set out once, in
-`profile-template.md` beside this file (`${CLAUDE_SKILL_DIR}/profile-template.md`). **A
-project with no profile has no design system on record.** The session says so, offers to
-build the profile from the template, and stops before stage 2: a reference map needs a
-reference, and which one is the owner's decision.
-
-Until a project renames it (muhammadbayoumi/mbi-skills#115), its profile may still carry
-the name from before this skill was `mbi-design`:
-`.claude/design-the-experience-profile.md`. Read that file then.
+**The project's half of this skill is `.claude/mbi-design-profile.md`, at the root of the
+repository the work is in. Read it before the first stage.** Where that file is absent, a
+project that has not renamed it yet (muhammadbayoumi/mbi-skills#115) still keeps it under
+the skill's old name, `.claude/design-the-experience-profile.md`: read that one instead.
+It carries what this file cannot know. Its sections, and what goes in each, are set out
+once, in `profile-template.md` beside this file
+(`${CLAUDE_SKILL_DIR}/profile-template.md`). **A project with no profile has no design
+system on record.** The session says so, offers to build the profile from the template,
+and stops before stage 2: a reference map needs a reference, and which one is the owner's
+decision.
 
 One question, answered before any code: **what will the user see, what will they do, and
 what does each part of it rest on?** The user is whoever the profile says uses the
