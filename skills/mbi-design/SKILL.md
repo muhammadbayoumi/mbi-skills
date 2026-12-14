@@ -1,17 +1,20 @@
 ---
-name: design-the-experience
+name: mbi-design
 description: How anything a user sees or does in a product is designed before it is built — a page, a control, a state, a sentence, the steps of a task. The project's design system at its pin is the base; every element is mapped to it, every departure is shown to the owner side by side, the proposal passes a critical review, and only then is it built and opened as a PR. Use before changing any screen, page, panel, dialog, menu or ribbon, or drawing a new one, a mock-up included; before writing interface copy; and whenever a design or UI review is asked for.
 ---
 
 # Designing what the user sees and does
 
-**The project's half of this skill is `.claude/design-the-experience-profile.md`, at the
-root of the repository the work is in. Read it before the first stage.** It carries what
-this file cannot know. Its sections, and what goes in each, are set out once, in
-`profile-template.md` beside this file (`${CLAUDE_SKILL_DIR}/profile-template.md`). **A
-project with no profile has no design system on record.** The session says so, offers to
-build the profile from the template, and stops before stage 2: a reference map needs a
-reference, and which one is the owner's decision.
+**The project's half of this skill is `.claude/mbi-design-profile.md`, at the root of the
+repository the work is in. Read it before the first stage.** Where that file is absent, a
+project that has not renamed it yet (muhammadbayoumi/mbi-skills#115) still keeps it under
+the skill's old name, `.claude/design-the-experience-profile.md`: read that one instead.
+It carries what this file cannot know. Its sections, and what goes in each, are set out
+once, in `profile-template.md` beside this file
+(`${CLAUDE_SKILL_DIR}/profile-template.md`). **A project with no profile has no design
+system on record.** The session says so, offers to build the profile from the template,
+and stops before stage 2: a reference map needs a reference, and which one is the owner's
+decision.
 
 One question, answered before any code: **what will the user see, what will they do, and
 what does each part of it rest on?** The user is whoever the profile says uses the
@@ -48,7 +51,7 @@ impose — a typeface, an accent, an overlay or a toast left out — is a depart
 specifies the point, its version and the alternative side by side; for a gap, the proposal
 and the source it rests on — as an image or an HTML page, with the measurements that
 decide it (contrast, width, count of steps). The owner chooses from the picture, not from
-a description, and the choice is put to them as `put-it-to-the-owner` says. A departure
+a description, and the choice is put to them as `mbi-ask` says. A departure
 the owner approves becomes a row in the record of departures the profile names: a gap row
 or a mandate row, with its reason. A source the profile bars governs nothing the design
 system covers.
@@ -61,7 +64,7 @@ able to read every word before choosing.
 
 **A name or an icon is the owner's to choose**, on every path, the short one included: a
 product's, a module's or a command's name, and the icon beside it. It goes to them as three
-options, each drawn in place as a comparison is, put as `put-it-to-the-owner` says.
+options, each drawn in place as a comparison is, put as `mbi-ask` says.
 A name and an icon that a session picked and showed as done were struck on 2026-12-09: the
 owner asked for three of each instead.
 
@@ -143,7 +146,7 @@ shown:
   described above. Its mandate row lands as stage 7 says.
 - **An N that is a capability the backend lacks** is not a design gap. It goes to the owner
   as a decision, with the options and the measured cost of each, put as
-  `put-it-to-the-owner` says, and the study waits for the answer.
+  `mbi-ask` says, and the study waits for the answer.
 - A design-system value that fails a WCAG criterion is **not** quietly replaced. First look
   for a composition that keeps the system's values and passes; only then offer a
   departure. For example, a warning colour that fails 4.5:1 as small text on white can go
@@ -228,7 +231,7 @@ for.
 The session that drew the mock-up does not review it alone. An independent reviewer (a
 subagent given only the mock-up, the sheet, this skill and the project's profile) attacks
 it on every axis. It reports each finding as *must fix*, *should fix* or *optional*, the
-way the `review` skill does:
+way the `mbi-review` skill does:
 
 1. **References.** Is each class true? Is anything claimed as S or T that is really the
    proposal's own idea?
@@ -278,7 +281,7 @@ base says.
 
 ### 7 · Building it
 
-- Size the build before the first edit. Over the `review` skill's split threshold it is
+- Size the build before the first edit. Over the `mbi-review` skill's split threshold it is
   split into parts the owner approves, each a PR that merges on its own: assets and rules
   first, then the page, then what narrows it.
 - Tests first, which fail on today's code:
@@ -302,12 +305,12 @@ The body carries:
 - the departures, each with its picture;
 - the review's result.
 
-It merges through the `review` skill's gate, like any other change.
+It merges through the `mbi-review` skill's gate, like any other change.
 
 ### 9 · Teaching this skill
 
 Each run ends by asking **what this skill missed**: a state nobody listed, an axis the review
 did not have, a source that should have been searched first. A lesson about this project
 goes into its profile, in the same PR — a state or a review check in the place the template
-gives it. A lesson that would hold in any project is recorded with the `skill-feedback`
+gives it. A lesson that would hold in any project is recorded with the `mbi-feedback`
 skill: this file is shared, and it changes only in its own repository.

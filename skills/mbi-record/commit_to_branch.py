@@ -1,6 +1,6 @@
 """Commit files to a branch on origin, and leave the caller's worktree as it was.
 
-record-it keeps every artifact page a session publishes on GitHub, with whatever builds
+mbi-record keeps every artifact page a session publishes on GitHub, with whatever builds
 it, on the docs branch its project's profile names. The session's own worktree is on a
 code branch, so the commit is built from git's plumbing in an index of its own and pushed
 by its SHA. The caller's worktree, index and HEAD are never touched.

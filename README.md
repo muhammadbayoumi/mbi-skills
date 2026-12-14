@@ -5,14 +5,18 @@ changed the way code is changed — in a branch, with a review, and with a way b
 
 | skill | what it is |
 |---|---|
-| `record-it` | where work is kept: the command for each kind of record and each kind of question |
-| `review` | the five dimensions, the ranks, the merge gate and what a pass may spend |
+| `mbi-record` | where work is kept: the command for each kind of record and each kind of question |
+| `mbi-review` | the five dimensions, the ranks, the merge gate and what a pass may spend |
 | `mbi-delegate` | how Claude runs a builder agent from inside the session (GLM today): a launcher gives it a worktree, keeps the session's credentials out of its tools, checks its work and opens the PR, and Claude reviews it until it is clean |
-| `design-the-experience` | how anything a user sees or does is designed before it is built: the base, its departures, the mock-up and its review |
-| `diagnosing-bugs` | how a bug is diagnosed before it is fixed: a loop that goes red on the symptom, hypotheses that predict, and a stop for the owner's word |
-| `put-it-to-the-owner` | how an open decision goes to the owner: as choices, the recommended one first; a page drawn from the project's model first where the choice has to be seen; and the answer on the record |
-| `skill-feedback` | how any session, in any project, records that a skill failed, went stale or is missing |
+| `mbi-design` | how anything a user sees or does is designed before it is built: the base, its departures, the mock-up and its review |
+| `mbi-diagnose` | how a bug is diagnosed before it is fixed: a loop that goes red on the symptom, hypotheses that predict, and a stop for the owner's word |
+| `mbi-ask` | how an open decision goes to the owner: as choices, the recommended one first; a page drawn from the project's model first where the choice has to be seen; and the answer on the record |
+| `mbi-feedback` | how any session, in any project, records that a skill failed, went stale or is missing |
 | `mbi-handoff` | how work goes to a builder agent outside the session (GLM in ZCode today): a task it can build alone from the issue, and a review of its pull request in comments it can act on |
+
+Every name starts with `mbi-`, the family the owner chose on 2026-12-14 (#64). No native
+skill or command of Claude Code, Codex, Kimi, ZCode or Antigravity starts with it, so none
+shadows one of these and none of these shadows one. A new skill takes the same prefix.
 
 The owner reads [`skills.ar.md`](skills.ar.md): one Arabic page with a section for every
 skill here, this repository's own included. A change that adds, renames or removes a
@@ -62,7 +66,7 @@ this repository alone. Never `Remove-Item -Recurse` a junction.
 The machine carries one more thing outside this repository, and a new machine needs it
 again: this section in `~/.claude/CLAUDE.md`, which every session reads whatever skills
 it has loaded. It is the only standing instruction against editing a live skill in
-place — `skill-feedback` says the same, but only once something has triggered it.
+place — `mbi-feedback` says the same, but only once something has triggered it.
 
 ```
 ## Shared skills
@@ -73,7 +77,7 @@ place, the `muhammadbayoumi/mbi-skills` repository. They are a junction into its
 
 When a skill tells you something wrong or out of date, fails to load for its own job,
 assumes something untrue in this project, or when you do the same multi-step procedure
-by hand a second time with no skill for it: record it with the `skill-feedback` skill
+by hand a second time with no skill for it: record it with the `mbi-feedback` skill
 and carry on with the task. If that skill is not in your list, open an issue on
 `muhammadbayoumi/mbi-skills` labelled `skill-feedback` with the event and its evidence.
 
@@ -81,24 +85,24 @@ A project's own facts — paths, numbers, tools, conventions — do not belong i
 skill. They go in that project's `.claude/<skill>-profile.md`.
 
 Work on the skills themselves happens in that repository, and starts by reading its
-`.claude/skills/skill-steward/SKILL.md`.
+`.claude/skills/mbi-steward/SKILL.md`.
 ```
 
 ## Changing a skill
 
-It is reviewed by the gate it defines. Branch, change, PR, and run the `review` skill
-over the diff — `.claude/review-profile.md` is this repository's half of it.
+It is reviewed by the gate it defines. Branch, change, PR, and run the `mbi-review` skill
+over the diff — `.claude/mbi-review-profile.md` is this repository's half of it.
 
 ## How the skills stay current
 
 A loop with two halves, because the place a skill fails is never the place it is fixed.
 
-- **Every session reports.** The shared `skill-feedback` skill has a session record a
+- **Every session reports.** The shared `mbi-feedback` skill has a session record a
   signal — a wrong step, a stale command, a missed or false trigger, a project
   assumption, a procedure done by hand twice — as an issue here labelled
   `skill-feedback`, or in `~/.claude/skill-inbox/` when GitHub is out of reach. It
   records and carries on; it never edits a shared skill.
-- **One session stewards.** `.claude/skills/skill-steward` is this repository's own
+- **One session stewards.** `.claude/skills/mbi-steward` is this repository's own
   skill: prove the junction, read the issues and the inbox, search the other sessions'
   transcripts and ask them directly, check each project's copies for drift, triage
   every signal to one of four ends, and change the skill on a branch. Each sweep leaves

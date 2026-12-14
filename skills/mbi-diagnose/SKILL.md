@@ -1,15 +1,18 @@
 ---
-name: diagnosing-bugs
+name: mbi-diagnose
 description: How a bug, a wrong number or a slowdown is diagnosed before anything is fixed — a loop that goes red on the symptom, ranked hypotheses that each predict, one probe per prediction, and a stop for the owner's word before the fix. Use when something is broken, throwing, failing, flaky, wrong or slow; when asked to "diagnose", "debug" or "find out why"; and before changing code or a test to make a symptom go away.
 ---
 
 # Diagnosing bugs
 
-**The project's half of this skill is `.claude/diagnosing-bugs-profile.md`, at the root of
-the repository the bug is in. Read it first.** It names the loops the project has, what a
-loop never runs against, and where the evidence is. Its sections are set out once, in
-`profile-template.md` beside this file (`${CLAUDE_SKILL_DIR}/profile-template.md`). **A
-project with no profile is diagnosed on what is here, and the report says so.**
+**The project's half of this skill is `.claude/mbi-diagnose-profile.md`, at the root of
+the repository the bug is in. Read it first.** Where that file is absent, a project that
+has not renamed it yet (muhammadbayoumi/mbi-skills#115) still keeps it under the skill's
+old name, `.claude/diagnosing-bugs-profile.md`: read that one instead. It names the loops
+the project has, what a loop never runs against, and where the evidence is. Its sections
+are set out once, in `profile-template.md` beside this file
+(`${CLAUDE_SKILL_DIR}/profile-template.md`). **A project with no profile is diagnosed on
+what is here, and the report says so.**
 
 **Nothing is fixed before the owner's word.** The diagnosis ends in a report — the cause,
 its evidence, the proposed fix — and stops. The word is the owner's answer to that report:
@@ -99,7 +102,7 @@ The report, in the owner's language:
 - the proposed fix and what else it touches; the regression test and its seam, or that no
   correct seam exists;
 - one question per decision the fix needs (fix as proposed, another way, or leave it),
-  each put as `put-it-to-the-owner` says.
+  each put as `mbi-ask` says.
 
 **Nothing changes before the answer except what the diagnosis added**: the loop, its
 fixtures and the tagged instrumentation, which stays until the cleanup whatever the answer

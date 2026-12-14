@@ -1,10 +1,10 @@
 # Design profile — <project>
 
-<!-- The template for a project's half of the `design-the-experience` skill. Copy this file
-     to `.claude/design-the-experience-profile.md` at the root of the project's
+<!-- The template for a project's half of the `mbi-design` skill. Copy this file
+     to `.claude/mbi-design-profile.md` at the root of the project's
      repository, replace every <…> and every instruction in italics, and delete these
      comment lines. If the repository's .gitignore ignores `.claude/`, change that line to
-     `.claude/*` and add `!.claude/design-the-experience-profile.md` after it: a negation
+     `.claude/*` and add `!.claude/mbi-design-profile.md` after it: a negation
      under an ignored directory has no effect, and git never tracks the file.
 
      The numbered sections are the contract the skill reads: keep all seven, with these
@@ -21,7 +21,7 @@
      When this template changes, every project's profile is brought into line with it;
      the skills session's sweep compares each profile's headings with these. -->
 
-The project's half of the `design-the-experience` skill. The skill is the same file in
+The project's half of the `mbi-design` skill. The skill is the same file in
 every project and carries the stages, the three reasons for a departure, the states and
 the review. This carries what it cannot know, and nothing else.
 

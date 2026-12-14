@@ -1,17 +1,20 @@
 ---
-name: review
+name: mbi-review
 description: How a change is reviewed, and the gate it passes before it merges. Use before merging any code, tests or workflow change, and whenever a review is asked for by name or by description ("review this", "what is wrong with this PR", "is this ready", «مراجعة», «مراجعة نقدية لكل pr»).
 ---
 
 # Review
 
-**The project's half of this skill is `.claude/review-profile.md`, at the root of the
-repository the change is in. Read it first.** It carries what this file cannot know. Its
-sections, and what goes in each, are set out once, in `profile-template.md` beside this
-file (`${CLAUDE_SKILL_DIR}/profile-template.md`); a project without a profile builds one
-from a copy of that template. **A project with no profile is reviewed on what is here and
-the report says so**, naming each section of the template it could not ground — left
-unsaid, the performance dimension judges against nothing and comes back clean.
+**The project's half of this skill is `.claude/mbi-review-profile.md`, at the root of the
+repository the change is in. Read it first.** Where that file is absent, a project that
+has not renamed it yet (muhammadbayoumi/mbi-skills#115) still keeps it under the skill's
+old name, `.claude/review-profile.md`: read that one instead. It carries what this file
+cannot know. Its sections, and what goes in each, are set out once, in
+`profile-template.md` beside this file (`${CLAUDE_SKILL_DIR}/profile-template.md`); a
+project without a profile builds one from a copy of that template. **A project with no
+profile is reviewed on what is here and the report says so**, naming each section of the
+template it could not ground — left unsaid, the performance dimension judges against
+nothing and comes back clean.
 
 The trunk is the branch pull requests merge into; the commands below write `main`.
 
@@ -42,7 +45,7 @@ may spend* gives no reviewer is the merging session's own.
 - **requirements** — whether the change does what was asked: all of it, and nothing
   nobody asked for. Judge it against the source of the request, never the PR body's
   account of it, which carries any misreading with it. The source is an approved plan
-  (record-it says how one is told apart), or the owner's own words, word for word, where
+  (mbi-record says how one is told apart), or the owner's own words, word for word, where
   they are recorded or in the conversation they were said in. A reviewer cannot read
   another session's conversation, so the merging session hands it the source, never its
   own summary. Name the words the change departs from and each done criterion it leaves
@@ -59,7 +62,7 @@ them, never a defence that settles a finding.
 ## When the owner asks for one
 
 One dimension at a time, stopping after each for their word. Each issue is put to them as
-`put-it-to-the-owner` says, with:
+`mbi-ask` says, with:
 
 - the problem, with `file:line`
 - two or three options, **including "do nothing"**, the recommended one first, its reason
@@ -118,7 +121,7 @@ One dimension at a time, stopping after each for their word. Each issue is put t
    stale head fails.
 7. **After the merge, read the session's own size before taking the next PR.** The next
    one is merged here only if it needs what this conversation holds — the parts of one
-   stack do — and never above about 200k: there the session hands over, as `record-it`
+   stack do — and never above about 200k: there the session hands over, as `mbi-record`
    sets out under *The session's own size*, and the next merge starts fresh. Counted on
    2026-12-13: one session that merged PR after PR ran 3,061 turns, its context reached
    966k, and it spent 1.33 billion tokens.
@@ -269,7 +272,7 @@ timeout, the way the profile describes. Where the profile describes none, list e
 as not run, with the reason: its `not_run` in the runner's mutants file.
 
 **A picture only for what neither the code nor the accessibility tree can say.**
-`design-the-experience` sets the rule out in full, and it binds a reviewer as it binds a
+`mbi-design` sets the rule out in full, and it binds a reviewer as it binds a
 designer: name the question before the picture, read strings, controls and states from
 the code and the tree, and take no picture of what a test or a query answers. Every
 picture stays in the context and is read again on every later turn; counted on

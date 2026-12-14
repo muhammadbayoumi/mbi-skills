@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-TARGET = ROOT / "skills" / "review" / "SKILL.md"
+TARGET = ROOT / "skills" / "mbi-review" / "SKILL.md"
 SKILLS = ROOT / "skills"
 OWN = ROOT / ".claude" / "skills"
 
@@ -43,8 +43,8 @@ cases.append(("a `file:line` citation", *run()))
 TARGET.write_bytes(original)
 
 # 3. a name that does not match the directory
-TARGET.write_bytes(original.replace(b"name: review", b"name: reviewer", 1))
-cases.append(("`name:` renamed to `reviewer`", *run()))
+TARGET.write_bytes(original.replace(b"name: mbi-review", b"name: mbi-reviewer", 1))
+cases.append(("`name:` renamed to `mbi-reviewer`", *run()))
 TARGET.write_bytes(original)
 
 # 4. the glob matches nothing
@@ -91,9 +91,9 @@ gitignore.write_bytes(gitignore_original)
 guide = ROOT / "skills.ar.md"
 guide_original = guide.read_bytes()
 guide_text = guide_original.decode("utf-8")
-guide.write_bytes(re.sub(r"^## `record-it`.*?(?=^## `)", "", guide_text,
+guide.write_bytes(re.sub(r"^## `mbi-record`.*?(?=^## `)", "", guide_text,
                          count=1, flags=re.S | re.M).encode("utf-8"))
-cases.append(("the `record-it` section dropped from skills.ar.md", *run()))
+cases.append(("the `mbi-record` section dropped from skills.ar.md", *run()))
 guide.write_bytes(guide_original + "\n## `retired-skill`\n\n**ماذا تفعل:** -\n"
                   "**متى تستخدم:** -\n**كيف تعرف أنها نجحت:** -\n".encode("utf-8"))
 cases.append(("a section for a skill that does not exist", *run()))

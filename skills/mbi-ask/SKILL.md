@@ -1,17 +1,19 @@
 ---
-name: put-it-to-the-owner
+name: mbi-ask
 description: How an open decision goes to the owner — as choices, the recommended one first with its reason and its source, each saying with numbers what the output becomes; a choice the owner has to see is drawn first, on a page built from the project's own model, every number asserted and the layout checked by script; then it is asked with the question tool, and the answer is recorded word for word. Use before putting any open question to the owner; when the owner asks for the open questions as choices («اعرضها باختيارات», «الاختيار الموصى»); and when they cannot follow the choices («فهمنى بمثال artifact»).
 ---
 
 # Putting a decision to the owner
 
-**The project's half of this skill is `.claude/put-it-to-the-owner-profile.md`, at the root
-of the repository the work is in. Read it before the first page.** It names the model a
-page is built from, the drawing kinds, the drawing style, and where pages go. Its sections
-are set out once, in `profile-template.md` beside this file
-(`${CLAUDE_SKILL_DIR}/profile-template.md`). **A project with no profile is served on what
-is here, and the session says so**: it names the model it built the page from, and offers
-to build the profile from the template.
+**The project's half of this skill is `.claude/mbi-ask-profile.md`, at the root of the
+repository the work is in. Read it before the first page.** Where that file is absent, a
+project that has not renamed it yet (muhammadbayoumi/mbi-skills#115) still keeps it under
+the skill's old name, `.claude/put-it-to-the-owner-profile.md`: read that one instead. It
+names the model a page is built from, the drawing kinds, the drawing style, and where
+pages go. Its sections are set out once, in `profile-template.md` beside this file
+(`${CLAUDE_SKILL_DIR}/profile-template.md`). **A project with no profile is served on
+what is here, and the session says so**: it names the model it built the page from, and
+offers to build the profile from the template.
 
 **The owner chooses from what they can see, and every number they see comes from the
 project.** On 2026-12-09 the owner asked for every open question as choices, with the
@@ -27,12 +29,12 @@ Every open question goes to the owner as choices, whichever skill raised it. Thi
 says how a question is put. A skill that owns a kind of question says what goes into it,
 and points here:
 
-- `design-the-experience`: a departure from the design system, as its side-by-side
+- `mbi-design`: a departure from the design system, as its side-by-side
   comparison; a name or an icon, as three options drawn in place; a capability the
   backend lacks, with the measured cost of each option.
-- `review`, when the owner asks for a review: "do nothing" among the options, and each
+- `mbi-review`, when the owner asks for a review: "do nothing" among the options, and each
   option's effort, risk, blast radius and maintenance burden.
-- `diagnosing-bugs`: fix as proposed, another way, or leave it.
+- `mbi-diagnose`: fix as proposed, another way, or leave it.
 
 Whatever the kind:
 
@@ -80,7 +82,7 @@ template, in light and dark; `build.py`, which imports the model, computes each 
 asserts each number shown, writes the page, and prints each option's line for the
 question from the same numbers; and the overlap check the page runs on load. A page
 starts as a copy of that folder, in a folder of its own outside the repository, and is
-built and rendered there. `record-it` keeps it from that folder, and the session's
+built and rendered there. `mbi-record` keeps it from that folder, and the session's
 worktree is never touched.
 
 ## Asking
@@ -93,10 +95,10 @@ drawing. A question that needs no page is asked the same way, without one.
 ## Recording
 
 The answer goes on the record of the study the question belongs to, word for word, with
-its date, as `record-it` says. The page and its builder are kept as `record-it` says.
+its date, as `mbi-record` says. The page and its builder are kept as `mbi-record` says.
 
 ## What is not put to the owner
 
 **A question the sources settle.** The session answers it from them, and cites them
 instead of asking. A question of how an interface behaves is one of these:
-`design-the-experience`'s study answers it, and the owner reviews the answer.
+`mbi-design`'s study answers it, and the owner reviews the answer.

@@ -1,4 +1,4 @@
-r"""The mutant runner beside the `review` skill, held to what it promises (#38).
+r"""The mutant runner beside the `mbi-review` skill, held to what it promises (#38).
 
 WHY THIS FILE EXISTS. Sessions wrote the fail-first loop by hand at least six times in one
 week, and it went wrong in the ways these tests name: CRLF working copies, where every
@@ -29,7 +29,7 @@ import time
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-RUNNER = ROOT / "skills" / "review" / "mutants.py"
+RUNNER = ROOT / "skills" / "mbi-review" / "mutants.py"
 
 
 def _load_runner():
