@@ -28,6 +28,10 @@ may spend* gives no reviewer is the merging session's own.
 - **tests** — coverage gaps, assertion strength, missing edge cases, untested failure
   paths. The strongest finding here is a vacuous guard: a test that still passes when the
   code it claims to protect is deleted or inverted. Name the mutation that survives.
+  Run the mutants with the runner beside this file, `${CLAUDE_SKILL_DIR}/mutants.py`,
+  never a loop written by hand. Its table is the PR's kept-failures table, and goes in
+  the PR body: one row for each mutant listed, with its outcome. A KILLED row is a test
+  seen failing; every other row says why its mutant showed nothing.
   Two weak guards to name as such: a test that only asserts a string appears in a source
   file catches the string's deletion, never the string ceasing to take effect; and a
   browser test that reads an animated or measured value once (a colour under a
@@ -262,7 +266,7 @@ opens a modal dialog, such as WinForms' unhandled-exception box, holds the test 
 person answers it. On the owner's desktop it also interrupts them: one pass on 2026-12-06
 put eight such dialogs there. Run these mutants on a desktop of their own, with a kill
 timeout, the way the profile describes. Where the profile describes none, list each one
-as not run, with the reason.
+as not run, with the reason: its `not_run` in the runner's mutants file.
 
 **A picture only for what neither the code nor the accessibility tree can say.**
 `design-the-experience` sets the rule out in full, and it binds a reviewer as it binds a
