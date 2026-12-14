@@ -51,6 +51,9 @@ def test_nothing_outside_the_task_and_nothing_protected_is_pushed():
     assert rb.out_of_scope([".github/workflows/ci.yml", "AGENTS.md"], allowed) == [
         ".github/workflows/ci.yml", "AGENTS.md"]
     assert rb.out_of_scope(["units.py"], []) == ["units.py"]
+    # The builder is told the same list the launcher refuses to push.
+    assert "Never touch .github/, .claude/, AGENTS.md or CLAUDE.md." in rb.RULES
+    assert all(path in rb.RULES for path in rb.PROTECTED)
 
 
 def test_a_pull_request_names_its_task_by_the_issue_it_closes():

@@ -216,8 +216,8 @@ def review_input(gh, pr: int) -> list[dict]:
     return sorted(keep, key=lambda x: x["at"])
 
 
-RULES = """Rules:
-- Change only the files the task lists under **Files**. Never touch .github/, .claude/, AGENTS.md or CLAUDE.md.
+RULES = f"""Rules:
+- Change only the files the task lists under **Files**. Never touch {", ".join(PROTECTED[:-1])} or {PROTECTED[-1]}.
 - If the task is unclear, or needs a file it does not list, write your questions to .builder/questions.md and stop.
 - Run the check the task names under **Done when** until it passes, then commit, with a message that says what changed.
 - Write an invisible character (a no-break space, a direction mark, a zero-width space) in code by its code point, as
