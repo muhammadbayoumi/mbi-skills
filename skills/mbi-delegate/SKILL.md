@@ -116,6 +116,9 @@ had written, and `mbi-handoff` now has a rule for each.
     own name.
   - Its `gh` config is empty, it has no git credential helper, and its git push, `gh`
     and web tools are denied.
+  - Its shell runs only the task's check, `python -m pytest`, git's status, diff, add,
+    commit, log and show, `ls` and `mkdir`. Nobody is there to approve another command,
+    so Claude Code refuses it.
   - The launcher stops it at once if its first line shows an MCP server, or a model that
     is not the builder's.
 - **But its code runs on this machine as the owner's user,** through the tests it writes
