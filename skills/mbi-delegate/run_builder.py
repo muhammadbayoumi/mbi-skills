@@ -15,6 +15,8 @@ work, pushes it, opens the pull request and posts the builder's answers.
 
     run_builder.py --repo DIR --gh-user LOGIN --issue N      build a task
     run_builder.py --repo DIR --gh-user LOGIN --pr M         answer the review on a pull request
+    run_builder.py --repo DIR --gh-user LOGIN --issue N --pr M
+                                                             build the task on the pull request's branch
     --dry-run                                                check the set-up, then stop
 
 The check is the one the task names under **Done when**, its first command in backticks;
@@ -41,15 +43,17 @@ from pathlib import Path
 
 MARK = "<!-- builder-launcher -->"
 # Only the post of a round that pushed its answers carries this one, with the time of the
-# newest comment that round read. The next round reads what came after that time: a round
-# that failed leaves the review for the round after, and a comment posted while a round ran
-# is read by the next. A post with no time, from an older launcher, counts from its own.
+# newest comment that round read, and the task that round was on. The next round on that task
+# reads what came after that time: a round that failed leaves the review for the round after,
+# and a comment posted while a round ran is read by the next. A post with no time or no task,
+# from an older launcher, counts from its own time, for every task. A task built on a pull
+# request's branch posts it too, with the pull request's time from before the builder ran.
 # The launcher writes it on the first line of its own post, and only there is it read: the
 # rest of the post can be the builder's text, where post() neutralises any marker.
 LAUNCHER = "<!-- builder-launcher"
 ANSWERED = "<!-- builder-launcher: answered -->"
-ANSWERED_THROUGH = "<!-- builder-launcher: answered through {} -->"
-THROUGH = re.compile(r"<!-- builder-launcher: answered(?: through (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ))? -->")
+ANSWERED_THROUGH = "<!-- builder-launcher: answered through {} for #{} -->"
+THROUGH = re.compile(r"<!-- builder-launcher: answered(?: through (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ))?(?: for #(\d+))? -->")
 # How a post of the launcher's, from a round that pushed nothing, is shown to the builder.
 EARLIER = "posted by the launcher in an earlier run"
 
@@ -223,10 +227,13 @@ class GitHub:
         """Every page of a list. One page stops at 100, oldest first, and cuts the newest."""
         return json.loads(self.gh("api", "--paginate", path))
 
-    def post(self, number: int, is_pr: bool, text: str, through: str | None = None) -> None:
-        """A comment, masked. `through` marks the post of a round that pushed its answers,
-        with the time of the newest comment that round read."""
-        head = ANSWERED_THROUGH.format(through) if through else MARK
+    def post(self, number: int, is_pr: bool, text: str, through: str | None = None,
+             issue: int | None = None) -> None:
+        """A comment, masked. `through` marks the post of a round that pushed its answers, with
+        the time of the newest comment that round read, and the task it was a round on."""
+        if through and issue is None:
+            raise ValueError("a post marked answered through a time names its task too: issue=")
+        head = ANSWERED_THROUGH.format(through, issue) if through else MARK
         # The text can hold the builder's own words: a marker there would be read as the
         # launcher's on the next round, so it is shown as text instead.
         text = mask(text).replace(LAUNCHER, "&lt;" + LAUNCHER[1:])
@@ -234,21 +241,36 @@ class GitHub:
                 "--body-file", "-", input=f"{head}\n{text}\n")
 
 
-def review_input(gh, pr: int) -> list[dict]:
-    """What a round on the pull request reads, oldest first: each comment and review posted
-    after the launcher's last answered round. The launcher's own posts among them come from
-    rounds that pushed nothing; they are kept as context, labelled, without the marker."""
-    # Only what the launcher's own login wrote: anyone may comment on a public repository,
-    # and a comment reaches the builder as the lead's review.
-    def mine(items):
-        return [c for c in items if ((c.get("user") or {}).get("login") or "").lower() == gh.login.lower()]
-    talk = mine(gh.get_all(f"repos/{gh.repo}/issues/{pr}/comments?per_page=100"))
-    inline = mine(gh.get_all(f"repos/{gh.repo}/pulls/{pr}/comments?per_page=100"))
-    reviews = mine(gh.get_all(f"repos/{gh.repo}/pulls/{pr}/reviews?per_page=100"))
+def launcher_s(gh, items: list) -> list:
+    """Only what the launcher's own login wrote: anyone may comment on a public repository,
+    and a comment reaches the builder as the lead's review."""
+    return [c for c in items if ((c.get("user") or {}).get("login") or "").lower() == gh.login.lower()]
+
+
+def answered(gh, pr: int, issue: int) -> bool:
+    """Whether a post of the launcher's on the pull request already carries the answered marker
+    for this task. A round on it writes it, and so does a build on its branch: after that, the
+    same command is that task's round."""
+    for c in launcher_s(gh, gh.get_all(f"repos/{gh.repo}/issues/{pr}/comments?per_page=100")):
+        m = THROUGH.match((c["body"] or "").lstrip())
+        if m and m.group(2) == str(issue):
+            return True
+    return False
+
+
+def review_input(gh, pr: int, issue: int) -> list[dict]:
+    """What a round on the pull request reads for its task, oldest first: each comment and
+    review posted after the launcher's last answered round on that task. The launcher's own
+    posts among them come from rounds that pushed nothing; they are kept as context, labelled,
+    without the marker."""
+    talk = launcher_s(gh, gh.get_all(f"repos/{gh.repo}/issues/{pr}/comments?per_page=100"))
+    inline = launcher_s(gh, gh.get_all(f"repos/{gh.repo}/pulls/{pr}/comments?per_page=100"))
+    reviews = launcher_s(gh, gh.get_all(f"repos/{gh.repo}/pulls/{pr}/reviews?per_page=100"))
     since = ""
     for c in talk:
         m = THROUGH.match((c["body"] or "").lstrip())
-        if m:
+        # A post from an older launcher names no task: it counts for every one.
+        if m and m.group(2) in (None, str(issue)):
             since = max(since, m.group(1) or c["created_at"])
     items = [{"id": c["id"], "at": c["created_at"], "where": "", "body": c["body"]} for c in talk]
     items += [{"id": c["id"], "at": c["created_at"],
@@ -486,7 +508,7 @@ def main() -> int:
     url = git(clone, "remote", "get-url", "origin").stdout.strip()
     repo = re.search(r"github\.com[:/](.+?)(?:\.git)?$", url).group(1)
     gh = GitHub(args.gh_user, repo)
-    issue_no = args.issue
+    issue_no, updated, mode = args.issue, None, "build"
     if args.pr:
         p = gh.get(f"repos/{repo}/pulls/{args.pr}")
         if p["state"] != "open":
@@ -494,9 +516,18 @@ def main() -> int:
         if (p["head"].get("repo") or {}).get("full_name") != repo:
             raise SystemExit(f"#{args.pr} comes from another repository; the builder works on this one's branches only")
         branch = p["head"]["ref"]
-        issue_no = issue_no or issue_of(branch, p["body"])
+        # Kept from before the builder ran: a task built on this branch posts that it was
+        # answered through this time, so the task's round after reads what was posted since.
+        updated = p["updated_at"]
+        own = issue_of(branch, p["body"])
+        issue_no = issue_no or own
         if not issue_no:
-            raise SystemExit(f"#{args.pr} names no issue it closes: pass --issue")
+            raise SystemExit(f"#{args.pr} names no issue it builds: to build a task on its branch,"
+                             " pass --issue with that task")
+        # A task given with --issue, that is not the pull request's own, is built on its branch
+        # while no post there says it was answered: the builder reads the task only, and the
+        # launcher pushes to that branch. Once a post does, the same command is that task's round.
+        mode = "build" if args.issue and args.issue != own and not answered(gh, args.pr, args.issue) else "round"
     issue = gh.get(f"repos/{repo}/issues/{issue_no}")
     author = (issue.get("user") or {}).get("login") or ""
     if author.lower() != args.gh_user.lower():
@@ -549,10 +580,11 @@ def main() -> int:
         key = user_env_value(b["key_var"]).strip()
         key_ok = bool(re.fullmatch(b["key_shape"], key))
         env = builder_env(args.builder, cfg, key or "not-set")
-        review = review_input(gh, args.pr) if args.pr else None
-        if args.pr and all(c["where"] == EARLIER for c in review):
+        # A round reads the pull request. A task built on its branch reads the task only.
+        review = review_input(gh, args.pr, issue_no) if mode == "round" else None
+        if mode == "round" and all(c["where"] == EARLIER for c in review):
             raise SystemExit(f"no review comments on #{args.pr} after the builder's last answer")
-        prompt = prompt_for(repo, issue_no, title, task, args.pr, review)
+        prompt = prompt_for(repo, issue_no, title, task, args.pr if mode == "round" else None, review)
         claude = find_claude()
         expect = b["model"].split("-")[0]
         stamp = time.strftime("%Y%m%d-%H%M%S")
@@ -564,8 +596,8 @@ def main() -> int:
             **SETTINGS["permissions"], "allow": ALLOW + [f"Bash({check}:*)"]}}, indent=2), encoding="utf-8")
         cmd = [claude, "-p", "--output-format", "stream-json", "--verbose", "--max-turns", str(args.max_turns),
                "--settings", str(own)]
-        print(json.dumps({"repo": repo, "issue": issue_no, "pr": args.pr, "branch": branch, "base": base,
-                          "worktree": str(wt), "claude": claude, "task_files": files_of(task),
+        print(json.dumps({"repo": repo, "issue": issue_no, "pr": args.pr, "mode": mode, "branch": branch,
+                          "base": base, "worktree": str(wt), "claude": claude, "task_files": files_of(task),
                           "builder_env": sorted(env)}, indent=1))
 
         if args.dry_run:
@@ -604,7 +636,9 @@ def main() -> int:
             return code
         minutes = round((time.time() - t0) / 60, 1)
         turns = result.get("num_turns", "?")
-        where = (args.pr, True) if args.pr else (issue_no, False)
+        # A round posts on the pull request. A build posts on its task, a build on a pull
+        # request's branch included.
+        where = (args.pr, True) if mode == "round" else (issue_no, False)
         who = f"**Builder: {args.builder.upper()}** ({init.get('model', b['model'])}, {turns} turns, {minutes} min)"
         notes = wt / NOTES
 
@@ -664,11 +698,20 @@ def main() -> int:
             raise SystemExit(f"GitHub refused the push to {branch}:\n{refusal}")
         unpushed = (f"\n\nThe builder left changes it did not commit, and they were not pushed:\n```\n{left}\n```"
                     if left else "")
-        if args.pr:
+        if mode == "round":
             replies = notes / REPLIES
             gh.post(args.pr, True, f"{who} answered the review and pushed `{head[:7]}`.\n\n"
                     + (replies.read_text(encoding="utf-8") if replies.exists() else "(It wrote no answers.)") + unpushed,
-                    through=max(c["at"] for c in review))
+                    through=max(c["at"] for c in review), issue=issue_no)
+            link = f"https://github.com/{repo}/pull/{args.pr}"
+        elif args.pr:
+            # A task built on the pull request's branch: no pull request is opened. The marker's
+            # time is the pull request's from before the builder ran, so the task's round after
+            # reads what was posted since then, which the builder could not have seen.
+            summary = notes / SUMMARY
+            text = summary.read_text(encoding="utf-8") if summary.exists() else f"Build #{issue_no}: {title}\n"
+            gh.post(args.pr, True, f"{who} built #{issue_no} and pushed `{head[:7]}`.\n\n{text.strip()}{unpushed}",
+                    through=updated, issue=issue_no)
             link = f"https://github.com/{repo}/pull/{args.pr}"
         else:
             summary = notes / SUMMARY
