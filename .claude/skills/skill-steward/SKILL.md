@@ -45,13 +45,15 @@ newest sweep on record is more than a week old.
 
    The app's transcript search gives one snippet per session. The transcripts
    themselves are `~/.claude/projects/<project>/<session>.jsonl` — one JSON event per
-   line, the `user` and `assistant` ones timestamped — and can be searched as files
-   when a snippet is not enough. A match is a lead, not a finding: read the turn
-   around it before it counts. **Search for a skill's file as well as its name** —
+   line, the `user` and `assistant` ones timestamped — and are searched as files when a
+   snippet is not enough: with `grep`, for the match and the lines around it, never
+   read whole. The largest ran to 192 MB on 2026-12-14, and whatever the sweep reads
+   stays in its own context for every turn after. A match is a lead, not a finding:
+   read the turn around it before it counts. **Search for a skill's file as well as its name** —
    measured on 2026-11-26, six transcripts held no call of the skill tool at all,
    while four of those sessions had read a `SKILL.md` by its path.
 4. **The question, asked directly.** To each session that is still open and was active
-   since the last sweep, one message, once per sweep:
+   within the last hour, one message, once per sweep:
 
    > Skills sweep. In this session, did any skill (a) tell you something wrong or out
    > of date, (b) fail to load when it should have, or load when it should not,
@@ -62,6 +64,12 @@ newest sweep on record is more than a week old.
    **Never message a session that is waiting on the owner** — the message arrives as a
    turn, and a session in the middle of a question can take it for the answer. Never
    ask twice in one sweep. "Nothing" is a result and is recorded as one.
+
+   **A session idle for longer is not woken for this.** The message is a turn, the
+   turn reads the session's whole context again, and once the prompt cache has lapsed
+   (an hour, in the desktop app) it writes all of it again first; counted on 2026-12-13,
+   one session's context reached 966k. Its answer is looked for in its transcript (3)
+   instead, and it is asked in the next sweep that finds it active.
 
 Then two checks no session will ever report:
 
@@ -78,7 +86,8 @@ Then two checks no session will ever report:
 
 **A sweep leaves a record**: an issue labelled `sweep`, titled `Sweep <yyyy-mm-dd>`,
 that says what was read, the Claude Code version, each session asked and what it
-answered, the signals it opened by number, and what it did not get to. Close it as soon
+answered, each one left unasked because it was idle, the signals it opened by number,
+and what it did not get to. Close it as soon
 as every signal in it has an issue of its own — it is a log entry, not work. The newest
 one is where the next sweep starts:
 `gh issue list -R muhammadbayoumi/mbi-skills --label sweep --state all --limit 1`.
