@@ -142,7 +142,11 @@ with its own usage tool, which in the desktop app reports the context as well as
 set this on 2026-12-14 as a judgment by topic, not a fixed cut, because a hard topic may
 need a larger context:
 - **The next piece is separate:** a new session, whatever the size. Hand over by the
-  table's row above, and say so.
+  table's row above, and say so. **A merged pull request ends a piece,** and the next part
+  of the same plan is a separate piece unless the last bullet of this list keeps it here.
+  Its handover names the plan, the merged PR and the next part; with no branch yet, it is
+  titled `HANDOVER <date> · no branch yet: <the next part>`. The owner's words, 2026-12-14:
+  «أنهِ الـ PR رقم 330 ثم أغلق الجلسة. أي مهمة بعده في جلسة جديدة».
 - **Above about 200k, and the next step needs nothing only this conversation holds:**
   hand over.
 - **A hard piece that does need it** — a diagnosis half-way through, a design whose
