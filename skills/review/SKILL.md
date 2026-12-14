@@ -110,6 +110,12 @@ One dimension at a time, stopping after each for their word. Per issue:
    ran on a head behind the trunk ("N of N required status checks are expected"); where
    no such rule exists, this step is the only check. The profile names what else a
    stale head fails.
+7. **After the merge, read the session's own size before taking the next PR.** The next
+   one is merged here only if it needs what this conversation holds — the parts of one
+   stack do — and never above about 200k: there the session hands over, as `record-it`
+   sets out under *The session's own size*, and the next merge starts fresh. Counted on
+   2026-12-13: one session that merged PR after PR ran 3,061 turns, its context reached
+   966k, and it spent 1.33 billion tokens.
 
 Rules that decide the outcome:
 
@@ -123,6 +129,13 @@ Rules that decide the outcome:
 - **A finding advances only with a demonstration**: a failing test, a quoted line whose
   own text shows the defect, or a counted query. Undemonstrated, it drops one rank and is
   filed.
+- **Wait for a check without polling it.** Each look is a turn, and each turn reads the
+  whole context again: counted on 2026-12-13, sessions had run 1,739 `sleep`s, 78 of them
+  in one merging session. Where the app watches the PR and wakes the session, let it;
+  otherwise run one bounded wait in the background — `timeout 3600 gh pr checks <n>
+  --watch` — and let its exit wake the session. The wait only wakes it: the green is
+  still read by head SHA, as step 1 says. Above about 200k a session waits on nothing,
+  and hands over first (step 7).
 - **Review a part of a stack where it will run.** A part that nothing loads yet — a
   renderer, a stylesheet, a module the next part wires in — passes every test at its own
   head, because no test reaches it. Its reviewers also run their probes against the top
@@ -218,6 +231,24 @@ what the first pass was asked. A re-run resumes the same agent where it can, and
 the same brief, never from a summary of it. Private paths are cut from a brief before it
 is posted.
 
+**Each agent starts from its brief, never from a copy of this conversation.** A forked
+agent carries the session's whole context into every turn of its own, and it reads the
+change through the orchestrator's account of it — the view a review exists to get away
+from. The brief file already holds what the agent needs.
+
+**The model follows the question, never the budget.** The owner set this on 2026-12-14,
+asking for criteria rather than one cheaper model for every reviewer:
+- **The strongest model the session has (Opus today)** for every dimension, the
+  adversary and the cold read. Each of them judges, and a miss there is the one the gate
+  exists to catch.
+- **A cheaper one (Sonnet)** only for an agent whose whole task is to run what its brief
+  lists — a set of mutants, a count, a search — and to report the output as it came,
+  which the orchestrator checks for itself before believing it.
+- A cheaper pass that comes back failed, unsure, or with a finding it cannot demonstrate
+  is run again on the strongest model, not argued with.
+- Each verdict comment names the model it came from, so that a later sweep can count
+  what the cheaper one missed.
+
 **Every reviewer is given a time budget — about an hour — and told to report what it has
 when it is spent.** A mutation pass has no natural end and will run for hours; one that
 overruns is asked to report its results so far, never restarted, and its unrun mutations
@@ -229,6 +260,13 @@ person answers it. On the owner's desktop it also interrupts them: one pass on 2
 put eight such dialogs there. Run these mutants on a desktop of their own, with a kill
 timeout, the way the profile describes. Where the profile describes none, list each one
 as not run, with the reason.
+
+**A picture only for what neither the code nor the accessibility tree can say.**
+`design-the-experience` sets the rule out in full, and it binds a reviewer as it binds a
+designer: name the question before the picture, read strings, controls and states from
+the code and the tree, and take no picture of what a test or a query answers. Every
+picture stays in the context and is read again on every later turn; counted on
+2026-12-13, one review dry run held over 500.
 
 **After a fix, re-run the dimension whose file changed**, not the panel.
 
