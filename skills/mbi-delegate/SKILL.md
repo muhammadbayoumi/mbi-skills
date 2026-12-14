@@ -70,8 +70,9 @@ python "${CLAUDE_SKILL_DIR}/run_builder.py" --repo <clone> --gh-user <login> --i
 - **One run per issue at a time.** The launcher works in `.claude/worktrees/builder-<N>`
   of the clone, `<N>` being the issue, in a `--pr` round too. It removes that folder and
   its branch when it ends, however it ends, and refuses to start while the folder is there.
-  When the builder finishes or is stopped, the launcher stops the processes it started too,
-  unless one has left the builder's process tree.
+  When the launcher stops the builder, at its time limit or for a refusal, it stops the
+  processes the builder started too. When the builder ends on its own, a process it left
+  running may survive: on Windows the builder has usually exited before the launcher acts.
 - **A folder a process still holds is named on stderr.** Stop only a process whose command
   line names that folder, found with `Get-CimInstance Win32_Process`, by its id. Never stop
   every process of one name: other sessions and the owner's tools run the same programs. If
