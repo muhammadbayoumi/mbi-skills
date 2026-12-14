@@ -10,6 +10,7 @@ signing key, a hooks path, an identity) decides what passes.
 from __future__ import annotations
 
 import importlib.util
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -86,12 +87,12 @@ def world(tmp_path, monkeypatch):
                            page=page)
 
 
-def commit(world, *files, dest=DEST, more=()):
+def commit(world, *files, dest=DEST, more=(), branch=BRANCH, env=None):
     """The script as a session runs it, from outside the repository."""
     return subprocess.run(
-        [sys.executable, str(SCRIPT), "--repo", str(world.caller), "--branch", BRANCH,
+        [sys.executable, str(SCRIPT), "--repo", str(world.caller), "--branch", branch,
          "--dest", dest, "--message", "pages: a test page", *more, *map(str, files)],
-        cwd=world.tmp, capture_output=True, encoding="utf-8", errors="replace")
+        cwd=world.tmp, capture_output=True, encoding="utf-8", errors="replace", env=env)
 
 
 def printed(result):
@@ -172,8 +173,133 @@ def test_a_lease_conflict_is_refused(world, monkeypatch, exists):
     with pytest.raises(SystemExit) as refused:
         script.main(["--repo", str(world.caller), "--branch", BRANCH, "--dest", DEST,
                      "--message", "pages: late", str(world.page / "build.py")])
-    assert "stale info" in str(refused.value.code)
+    # In parentheses, git's own words for a lease that failed. The script's hint quotes
+    # them on every failed push, and a push with no lease fails here too, as "fetch first".
+    assert "(stale info)" in str(refused.value.code)
     assert theirs and head(world.remote) == theirs[0]
+
+
+@pytest.mark.parametrize("what", ["rewinds", "deletes"])
+def test_a_branch_rewound_or_deleted_meanwhile_stands(world, monkeypatch, what):
+    """Only the lease refuses this: to a plain push, the page commit is a fast-forward of a
+    rewound branch, and makes a deleted one again."""
+    printed(commit(world, world.page / "index.html"))
+    main = head(world.remote, "main")
+    script = load_script(monkeypatch)
+    push = script.push
+
+    def another_session_rewrites_the_branch(*args):
+        git(world.other, "fetch", "--quiet", "origin")
+        if what == "rewinds":
+            git(world.other, "push", "--quiet", "--force", "origin",
+                f"{main}:refs/heads/{BRANCH}")
+        else:
+            git(world.other, "push", "--quiet", "origin", f":refs/heads/{BRANCH}")
+        push(*args)
+
+    monkeypatch.setattr(script, "push", another_session_rewrites_the_branch)
+    with pytest.raises(SystemExit):
+        script.main(["--repo", str(world.caller), "--branch", BRANCH, "--dest", DEST,
+                     "--message", "pages: late", str(world.page / "build.py")])
+    assert head(world.remote) == (main if what == "rewinds" else None)
+
+
+def test_a_blob_that_does_not_hold_its_file_is_refused(world, monkeypatch):
+    """#41 itself: the command that should have fed git the file fed it nothing."""
+    script = load_script(monkeypatch)
+    real = script.git
+
+    def hash_object_gets_nothing(repo, *args, data=None, index=None):
+        if args and args[0] == "hash-object":
+            data = b""
+        return real(repo, *args, data=data, index=index)
+
+    monkeypatch.setattr(script, "git", hash_object_gets_nothing)
+    with pytest.raises(SystemExit) as refused:
+        script.main(["--repo", str(world.caller), "--branch", BRANCH, "--dest", DEST,
+                     "--message", "pages: emptied", str(world.page / "build.py")])
+    assert "Nothing was committed" in str(refused.value.code)
+    assert head(world.remote) is None
+
+
+def test_the_base_itself_is_refused(world):
+    """A branch origin has, given as its own base: the page would land on it."""
+    git(world.other, "push", "--quiet", "origin", "main:refs/heads/release")
+    before = head(world.remote, "release")
+    result = commit(world, world.page / "index.html", branch="release",
+                    more=["--base", "origin/release"])
+    assert result.returncode != 0 and "is the --base itself" in result.stderr, result.stderr
+    assert head(world.remote, "release") == before
+
+
+@pytest.mark.parametrize("name, more, refusal", [
+    ("main", [], "is the --base itself"),
+    ("main", ["--base", "refs/remotes/origin/main"], "origin's default branch"),
+    ("master", [], "origin's default branch"),
+], ids=["main", "main, with --base spelled otherwise", "a trunk named master"])
+def test_the_trunk_is_refused_whatever_it_is_called(world, name, more, refusal):
+    if name != "main":
+        git(world.other, "push", "--quiet", "origin", f"main:refs/heads/{name}")
+        git(world.remote, "symbolic-ref", "HEAD", f"refs/heads/{name}")
+    before = head(world.remote, name)
+    result = commit(world, world.page / "index.html", branch=name, more=more)
+    assert result.returncode != 0 and refusal in result.stderr, result.stdout + result.stderr
+    assert head(world.remote, name) == before
+
+
+def test_a_base_holding_unpushed_work_is_refused(world):
+    """`--base HEAD` from a session with commits it has not pushed: they stay unpublished."""
+    unpushed = git(world.caller, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "wip")
+    git(world.caller, "update-ref", "refs/heads/code", unpushed)
+    result = commit(world, world.page / "index.html", more=["--base", "HEAD"])
+    assert result.returncode != 0 and "does not have" in result.stderr, \
+        result.stdout + result.stderr
+    assert head(world.remote) is None
+    assert subprocess.run(["git", "-C", str(world.remote), "cat-file", "-e", unpushed],
+                          capture_output=True).returncode != 0
+
+
+def test_an_inherited_git_dir_does_not_redirect_the_script(world):
+    """A hook or a parent git can leave GIT_DIR set; the commit still goes to --repo."""
+    elsewhere = world.tmp / "elsewhere.git"
+    git(world.tmp, "init", "--quiet", "--bare", str(elsewhere))
+    env = dict(os.environ, GIT_DIR=str(elsewhere))
+    sha, _ = printed(commit(world, world.page / "index.html", env=env))
+    assert head(world.remote) == sha
+
+
+def test_two_files_that_would_land_on_one_path_are_refused(world):
+    (world.page / "sub").mkdir()
+    (world.page / "sub" / "index.html").write_bytes(b"<p>another</p>\n")
+    result = commit(world, world.page / "index.html", world.page / "sub" / "index.html")
+    assert result.returncode != 0 and "two files would land at index.html" in result.stderr, \
+        result.stdout + result.stderr
+    assert head(world.remote) is None
+
+
+def test_with_root_each_file_keeps_its_path_under_it(world):
+    """A page that loads shots/01.png finds it on the branch (#60's cold read, point 9)."""
+    (world.page / "shots").mkdir()
+    (world.page / "shots" / "01.png").write_bytes(bytes(range(256)))
+    (world.page / "shots" / "index.html").write_bytes(b"<p>a second index</p>\n")
+    sha, files = printed(commit(
+        world, world.page / "index.html", world.page / "shots" / "01.png",
+        world.page / "shots" / "index.html", more=["--root", str(world.page)]))
+    assert tree(world.remote, sha) == [
+        ".gitattributes", "README.md", f"{DEST}/index.html", f"{DEST}/shots/01.png",
+        f"{DEST}/shots/index.html"]
+    assert blob(world.remote, sha, f"{DEST}/shots/01.png") == bytes(range(256))
+    assert files == [f"blob/{sha}/{DEST}/index.html", f"blob/{sha}/{DEST}/shots/01.png",
+                     f"blob/{sha}/{DEST}/shots/index.html"]
+
+
+def test_a_file_outside_root_is_refused(world):
+    (world.page / "shots").mkdir()
+    result = commit(world, world.page / "index.html",
+                    more=["--root", str(world.page / "shots")])
+    assert result.returncode != 0 and "is not under --root" in result.stderr, \
+        result.stdout + result.stderr
+    assert head(world.remote) is None
 
 
 def snapshot(repo):

@@ -51,7 +51,5 @@ has none.*
 ## 4. Artifact pages
 
 *Where a page published from a session is committed: the docs branch, and the path on it,
-one folder a page (`docs/<area>/pages/<date>-<name>/`, say). What this project keeps out
-of its repository, and so keeps private, beyond the personal data, the owner's screenshots
-and the copyrighted material no project commits. "None" with the reason when the project
-publishes no pages.*
+one folder a page (`docs/<area>/pages/<date>-<name>/`, say). "None" with the reason when
+the project publishes no pages.*

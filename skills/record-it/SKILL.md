@@ -1,6 +1,6 @@
 ---
 name: record-it
-description: Where work is kept — the gh and git command for each kind of record and each kind of question, and when a session hands its work over to the record. Use when recording a finding, a plan, a handover or progress; when a piece of work ends and the next would start in the same session; when asked what is open, in flight, or how many («عاوز اعرف اى open»); and when digging for why a line exists, what an old requirement or decision number cited in a code comment means, or whether something was already decided.
+description: Where work is kept — the gh and git command for each kind of record and each kind of question, and when a session hands its work over to the record. Use when recording a finding, a plan, a handover or progress; when a session publishes an artifact page, which is kept on GitHub too («اى artifact لازم يتحفظ على gitthub»); when a piece of work ends and the next would start in the same session; when asked what is open, in flight, or how many («عاوز اعرف اى open»); and when digging for why a line exists, what an old requirement or decision number cited in a code comment means, or whether something was already decided.
 ---
 
 # The tools, not the files
@@ -70,15 +70,22 @@ the conversation they were said in.
 repository its work belongs to, at the path the profile names** — the owner's rule of
 2026-12-09: no page is kept only on the machine that made it. The record comment that
 cites the artifact links the committed file, and the decision itself stays in the record,
-because the page is its evidence. Before the commit, the page and its files are checked
-for personal data, for the owner's screenshots and for copyrighted material. A page that
-fails stays private, and the record says so and why. The files come from the disk where
-the session rendered them, and are never fetched back through a tool that shows each
-image: such a tool once showed a session 548 images only so they could be copied. Where
-they are no longer on disk, the record names the files that are missing, and fetching
-them is the owner's call. The commit goes to the profile's docs branch through `commit_to_branch.py` beside this file
-(`python "${CLAUDE_SKILL_DIR}/commit_to_branch.py" --help`), so the session's worktree is
-never touched; made by hand, the same commit once pushed an emptied file.
+because the page is its evidence. **Before the commit, two things are cut from the page
+and from what builds it, because a pushed commit cannot take them back:** a secret — a
+key, a token, a path from one machine — and the personal data of anyone but the owner,
+such as a supplier's name and phone number. The record says what was cut. Nothing else
+keeps a page off GitHub, by the owner's choice of 2026-12-14: screenshots are committed,
+the owner's and the session's, and so are pictures of a host program such as Excel. A
+page with nothing left after the cut stays private, and the record says why. The files
+come from the disk where the session rendered them, and are never fetched back through a
+tool that shows each image: such a tool once showed a session 548 images only so they
+could be copied. Where they are no longer on disk, the record names the files that are
+missing, and fetching them is the owner's call. The commit goes to the profile's docs
+branch through `commit_to_branch.py` beside this file
+(`python "${CLAUDE_SKILL_DIR}/commit_to_branch.py" --help`), with `--root` naming the
+folder the page was rendered in, so each file keeps its place under it and the page's
+links still resolve. The session's worktree is never touched; made by hand, the same
+commit once pushed an emptied file.
 
 ## Counting, not listing
 
