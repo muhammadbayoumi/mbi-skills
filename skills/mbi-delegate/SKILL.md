@@ -44,27 +44,34 @@ outside; that is `mbi-handoff`, which this skill shares its issue and its review
 - Plan with the owner, and put each open decision to them as choices.
 - Split the work and write each task exactly as `mbi-handoff` says. The same issue works
   both ways, so a task can go to the builder here or outside.
-- Pass the task's check to the launcher as `--test`: the command under **Done when**. The
-  builder may run it too, and the launcher runs it again before it pushes.
+- The task's check is decided once, under **Done when**: the launcher takes its first
+  command in backticks, as `mbi-handoff`'s template writes it. The builder may run it,
+  and the launcher runs it again before it pushes. `--test` is only for a task that names
+  none, and the launcher refuses a `--test` that differs from the task's.
 
 ## 3. Run the builder
 
 In the background (`run_in_background`), because a task takes minutes:
 
 ```
-python "${CLAUDE_SKILL_DIR}/run_builder.py" --repo <clone> --gh-user <login> --issue <N> --test "<check>"
+python "${CLAUDE_SKILL_DIR}/run_builder.py" --repo <clone> --gh-user <login> --issue <N>
 ```
 
 - `--repo` is a local clone of the target repository. `--gh-user` is the GitHub login the
-  launcher acts as. It is pinned for that one process, so never `gh auth switch`.
+  launcher acts as. It is pinned for that one process, so never `gh auth switch`. The
+  launcher takes a task only from an issue that login opened, and reads on a pull request
+  only what that login wrote.
 - `--dry-run` stops before the builder works. Add it the first time.
 - **One run per issue at a time.** The launcher works in `.claude/worktrees/builder-<N>`
   of the clone, `<N>` being the issue, in a `--pr` round too. It removes that folder and
   its branch when it ends, however it ends, and refuses to start while the folder is there.
+  A folder a process still holds is named on stderr: stop the process, then delete it.
 - **Before it pushes, the launcher checks:**
   - questions from the builder are posted, and nothing is pushed;
+  - the builder added commits, and rewrote none that was already there;
   - only the task's **Files** changed, a rename counting as a deletion and an addition,
-    and nothing under `.github/` or `.claude/`, and neither `AGENTS.md` nor `CLAUDE.md`;
+    and nothing the launcher's `PROTECTED` names (`.github/`, `.claude/`, `AGENTS.md` and
+    `CLAUDE.md` today);
   - the check passes on a clean checkout of exactly the commit it would push, within
     `--check-timeout-min`.
 
@@ -74,12 +81,12 @@ What each exit code means, and what to do next:
 |---|---|---|
 | 0 | the PR is open, or the answers are pushed; after `--dry-run`, every check passed | review it (section 4); after a dry run, run it for real |
 | 3 | the builder asked questions, posted on the issue or the PR | on an issue, answer in the issue's text, because the builder reads only that; on a PR, answer in a comment. Then run again |
-| 4 | it changed files outside the task | the task missed a file, or the builder broke scope: log it as **task** or **rule** |
+| 4 | it changed files outside the task, or rewrote commits already there | the task missed a file, or the builder broke a rule: log it as **task** or **rule** |
 | 5 | the check fails on its commit, or runs past its time | the output is posted. On an issue, put the failure in the issue's text, or split the task; on a PR, post it as a review comment. Then run again |
 | 6 | no commit, an error, the turn limit, or the time limit | read the log the launcher names, and change what it shows went wrong: the task, a review comment, or the size. Never run it again unchanged |
 | 7 | the isolation check failed: an MCP server, or not the builder's model | stop, and tell the owner. No more runs until it is fixed |
 | 8 | the model's server refused: the key, the plan or its quota | tell the owner which one |
-| 1, 2 | set-up, a failed dry run, or GitHub refused a push or a post | the message says what |
+| 1, 2 | set-up, a failed dry run, or GitHub refused a push, a post or the pull request | the message says what. A refused push is also posted where the round was. A pull request refused after its push is posted on the issue with the command that opens it |
 
 Exit 6 deserves the log. Measured on 2026-12-13: the first build of a task took 20
 turns and 11 minutes, and it was clean on its first push. Its fix round ran into the

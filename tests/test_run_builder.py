@@ -40,6 +40,17 @@ def test_the_files_are_the_backticked_paths_under_files():
     task = "**Goal**\nRead `x`.\n\n**Files**\n- `units.py`\n- `tests/test_units.py`\n\n**Tests**\n- `case`"
     assert rb.files_of(task) == ["units.py", "tests/test_units.py"]
     assert rb.files_of("no such section") == []
+    # A path may hold a space or Arabic: a task that lists one must be able to pass.
+    assert rb.files_of("**Files**\n- `docs/my notes.md`\n- `docs/عربي.md`\n") == ["docs/my notes.md", "docs/عربي.md"]
+
+
+def test_the_check_is_the_first_command_under_done_when():
+    """mbi-handoff's template writes the check as "`<the check>` passes". It is decided there
+    once: the launcher, the builder and the lead all read it from the task."""
+    task = "**Goal**\nRun `x`.\n\n**Done when**\n- `python -m pytest tests/ -q` passes.\n- Only `a.py` changed.\n\n**Size**\n`3`"
+    assert rb.check_of(task) == "python -m pytest tests/ -q"
+    assert rb.check_of("**Done when**\n- It works.\n\n**Size**\n- `x`") == ""
+    assert rb.check_of("no such section") == ""
 
 
 def test_nothing_outside_the_task_and_nothing_protected_is_pushed():
@@ -56,14 +67,19 @@ def test_nothing_outside_the_task_and_nothing_protected_is_pushed():
     # The builder is told the same list the launcher refuses to push.
     assert "Never touch .github/, .claude/, AGENTS.md or CLAUDE.md." in rb.RULES
     assert all(path in rb.RULES for path in rb.PROTECTED)
+    # And that a rewritten history is not pushed: an amend made the push fail after a round.
+    assert "Never amend, rebase or reset" in rb.RULES
 
 
-def test_a_pull_request_names_its_task_by_the_issue_it_closes():
-    assert rb.issue_of("What changed.\n\nCloses #12\n") == 12
-    assert rb.issue_of("fixes #3") == 3
-    assert rb.issue_of("Resolved #7, and more") == 7
-    assert rb.issue_of("see #4") is None
-    assert rb.issue_of(None) is None
+def test_a_pull_request_names_its_task_by_its_branch_then_by_the_issue_it_closes():
+    # The builder's summary comes before the launcher's Closes line, and may name another issue.
+    body = "Fixes #4: the parser now reads '5 cm'.\n\nCloses #12\n"
+    assert rb.issue_of("task/12-add-the-parser", body) == 12
+    assert rb.issue_of("feature/parser", "What changed.\n\nCloses #12\n") == 12
+    assert rb.issue_of("main", "fixes #3") == 3
+    assert rb.issue_of("", "Resolved #7, and more") == 7
+    assert rb.issue_of("task-12", "see #4") is None
+    assert rb.issue_of(None, None) is None
 
 
 def test_keys_and_tokens_are_masked_in_what_is_written_or_posted():
@@ -74,6 +90,13 @@ def test_keys_and_tokens_are_masked_in_what_is_written_or_posted():
     assert out.count("<masked>") == 4
     for token in ("gho_" + "a" * 36, "github_pat_" + "b" * 30, "sk-" + "c" * 20):
         assert token not in rb.mask(f"x {token} y")
+
+
+def test_each_builder_s_key_is_masked_by_the_shape_that_accepts_it():
+    """Decided once: a shape changed for one would otherwise let an accepted key reach GitHub."""
+    for b in rb.BUILDERS.values():
+        assert b["key_shape"] in rb.MASK.pattern
+    assert rb.mask(KEY) == "<masked>"
 
 
 def test_the_builder_keeps_none_of_the_launcher_s_secrets(monkeypatch, tmp_path):
@@ -151,6 +174,7 @@ def hub(talk, inline=(), reviews=()):
 
 
 def test_a_review_round_reads_only_what_came_after_the_last_answered_round():
+    """An answered post from an older launcher carries no time: the round after counts from it."""
     got = rb.review_input(hub(
         [{"id": 1, "created_at": "2026-01-01T00:00:00Z", "body": "old talk"},
          {"id": 2, "created_at": "2026-01-02T00:00:00Z", "body": f"{rb.ANSWERED}\nanswered"},
@@ -188,17 +212,48 @@ def test_only_what_the_lead_s_login_wrote_reaches_the_builder():
     assert [c["id"] for c in got] == [1]
 
 
+def test_a_comment_posted_while_a_round_ran_is_read_by_the_next():
+    """A round read the review at 10:00 and posted its answers at 10:40. The lead's comment
+    of 10:20 came after what it read, so the next round reads it."""
+    got = rb.review_input(hub(
+        [{"id": 1, "created_at": "2026-01-02T10:00:00Z", "body": "must fix: a"},
+         {"id": 2, "created_at": "2026-01-02T10:20:00Z", "body": "must fix: b"},
+         {"id": 3, "created_at": "2026-01-02T10:40:00Z",
+          "body": rb.ANSWERED_THROUGH.format("2026-01-02T10:00:00Z") + "\nanswered a"}]), 9)
+    assert [c["id"] for c in got] == [2]
+    # With two answered rounds, the later one decides.
+    got = rb.review_input(hub(
+        [{"id": 1, "created_at": "2026-01-02T10:00:00Z", "body": rb.ANSWERED_THROUGH.format("2026-01-02T09:00:00Z")},
+         {"id": 2, "created_at": "2026-01-02T11:00:00Z", "body": rb.ANSWERED_THROUGH.format("2026-01-02T10:30:00Z")},
+         {"id": 3, "created_at": "2026-01-02T10:20:00Z", "body": "read by the second round"},
+         {"id": 4, "created_at": "2026-01-02T10:50:00Z", "body": "must fix: c"}]), 9)
+    assert [c["id"] for c in got] == [4]
+
+
 def test_only_the_round_that_pushed_its_answers_is_marked_answered():
     sent = []
     github = object.__new__(rb.GitHub)
     github.repo = "o/r"
     github.gh = lambda *args, input=None, check=True: sent.append(input)
     github.post(9, True, "It stopped. Nothing was pushed.")
-    github.post(9, True, "It answered the review.", answered=True)
-    assert sent[0].startswith(f"{rb.MARK}\n") and rb.ANSWERED not in sent[0]
-    assert sent[1].startswith(f"{rb.ANSWERED}\n")
+    github.post(9, True, "It answered the review.", through="2026-01-02T10:00:00Z")
+    assert sent[0].startswith(f"{rb.MARK}\n") and not rb.THROUGH.search(sent[0])
+    assert sent[1].startswith("<!-- builder-launcher: answered through 2026-01-02T10:00:00Z -->\n")
+    assert rb.THROUGH.search(sent[1]).group(1) == "2026-01-02T10:00:00Z"
     github.post(9, True, f"It leaked {KEY}.")
     assert KEY not in sent[2] and "<masked>" in sent[2]
+
+
+def test_exclude_starts_its_patterns_on_a_line_of_their_own(tmp_path):
+    """Many editors save info/exclude with no final newline; the owner's last pattern must
+    still ignore what it ignored."""
+    import subprocess
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    exclude = tmp_path / ".git" / "info" / "exclude"
+    exclude.write_text("*.local", encoding="utf-8")
+    rb.exclude(tmp_path, "/.claude/worktrees/", ".builder/")
+    rb.exclude(tmp_path, "/.claude/worktrees/", ".builder/")
+    assert exclude.read_text(encoding="utf-8").splitlines() == ["*.local", "/.claude/worktrees/", ".builder/"]
 
 
 def fake(tmp_path, *lines, then="", timeout_s=30):
@@ -218,6 +273,15 @@ SPOKE = {"type": "assistant", "message": {"content": []}}
 
 def retry(status):
     return {"type": "system", "subtype": "api_retry", "error_status": status, "error": "x"}
+
+
+def test_a_stream_with_no_init_line_fails_the_isolation_check(tmp_path):
+    """The check reads the init line. Without one, nothing about the builder was checked."""
+    (_, _, problem, code), _ = fake(tmp_path, RESULT)
+    assert code == 7 and "no init line" in problem
+    (_, _, problem, code), _ = fake(tmp_path, {**INIT, "subtype": "other", "model": "claude-x"}, SPOKE,
+                                    then="time.sleep(30)")
+    assert code == 7 and "no init line" in problem
 
 
 def test_a_builder_that_loaded_mcp_servers_or_another_model_is_stopped(tmp_path):
