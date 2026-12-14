@@ -262,6 +262,19 @@ def test_a_warning_the_model_gives_reaches_the_page(page: pathlib.Path, tmp_path
     assert "names will change" not in html
 
 
+def test_a_warning_the_model_gives_as_it_loads_reaches_the_page(page: pathlib.Path,
+                                                                tmp_path: pathlib.Path):
+    """C's patch sets the cover to 50 mm, and the model warns about it as it loads, before
+    anything is measured. Only C's process hears it, and the page shows it."""
+    text = SAMPLE.read_text(encoding="utf-8") + (
+        "\nimport warnings\n\nif COVER_MM > 45:\n    warnings.warn(\"a cover over 45 mm\")\n")
+    run, out = build(page, model=a_model(tmp_path / "warns", {"beam_model.py": text}))
+    assert run.returncode == 0, run.stderr
+    html = out.read_text(encoding="utf-8")
+    assert re.findall(r'<p class="warning" data-warning>([^<]*)</p>', html) == [
+        "a cover over 45 mm"]
+
+
 def test_the_page_contains_the_overlap_check(page: pathlib.Path):
     run, out = build(page)
     assert run.returncode == 0, run.stderr
