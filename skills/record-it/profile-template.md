@@ -7,7 +7,7 @@
      `!.claude/record-it-profile.md` after it: a negation under an ignored directory has
      no effect, and git never tracks the file.
 
-     The numbered sections are the contract the skill reads: keep all three, with these
+     The numbered sections are the contract the skill reads: keep all four, with these
      headings and this numbering. A section that does not apply stays, and says "None"
      with the reason.
 
@@ -47,3 +47,9 @@ lives; what was still open in it and the issue that now carries it; how a sessio
 an entry (from its number, where entries have one: which file holds which prefix, and as
 a heading or a table row); and that nothing new is added to it. "None" when the project
 has none.*
+
+## 4. Artifact pages
+
+*Where a page published from a session is committed: the docs branch, and the path on it,
+one folder a page (`docs/<area>/pages/<date>-<name>/`, say). "None" with the reason when
+the project publishes no pages.*
