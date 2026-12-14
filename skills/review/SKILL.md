@@ -87,8 +87,9 @@ One dimension at a time, stopping after each for their word. Per issue:
 2. **Reviewers after the green, never before it, and only as many as the change earns**
    — see *What a pass may spend*. Each covers one dimension over the same diff. A panel
    launched at a head whose CI then goes red bought nothing.
-3. **An adversary attacks what they returned.** It opens every cited `file:line`, kills
-   what the line does not support, demands a demonstration for every must fix, and then
+3. **An adversary attacks what they returned** — at 601–1000 changed lines, the one size
+   the table in *What a pass may spend* gives adversaries. It opens every cited `file:line`,
+   kills what the line does not support, demands a demonstration for every must fix, and then
    reads the change cold to find what every reviewer walked past. It records **every kill
    with its reason** — its own success metric is killing findings, so the kill list is
    the only record of its false negatives. A finding that something is unused, dead or has
@@ -133,9 +134,9 @@ Rules that decide the outcome:
   whole context again: counted on 2026-12-13, sessions had run 1,739 `sleep`s, 78 of them
   in one merging session. Where the app watches the PR and wakes the session, let it;
   otherwise run one bounded wait in the background — `timeout 3600 gh pr checks <n>
-  --watch` — and let its exit wake the session. The wait only wakes it: the green is
-  still read by head SHA, as step 1 says. Above about 200k a session waits on nothing,
-  and hands over first (step 7).
+  --watch` (Git Bash) — and let its exit wake the session. The wait only wakes it: the
+  green is still read by head SHA, as step 1 says. Above about 200k a session waits on
+  nothing, and hands over first (step 7).
 - **Review a part of a stack where it will run.** A part that nothing loads yet — a
   renderer, a stylesheet, a module the next part wires in — passes every test at its own
   head, because no test reaches it. Its reviewers also run their probes against the top
@@ -238,14 +239,15 @@ from. The brief file already holds what the agent needs.
 
 **The model follows the question, never the budget.** The owner set this on 2026-12-14,
 asking for criteria rather than one cheaper model for every reviewer:
-- **The strongest model the session has (Opus today)** for every dimension, the
-  adversary and the cold read. Each of them judges, and a miss there is the one the gate
-  exists to catch.
+- **Opus 5.5, the model the owner chose for judgment on 2026-12-14,** for every
+  dimension, and for the adversaries and the cold read where the table and the profile
+  call for them. Each of them judges, and a miss there is the one the gate exists to catch.
 - **A cheaper one (Sonnet)** only for an agent whose whole task is to run what its brief
   lists — a set of mutants, a count, a search — and to report the output as it came,
-  which the orchestrator checks for itself before believing it.
+  which the orchestrator checks for itself before believing it. The table counts it like
+  any other agent.
 - A cheaper pass that comes back failed, unsure, or with a finding it cannot demonstrate
-  is run again on the strongest model, not argued with.
+  is run again on Opus 5.5, not argued with.
 - Each verdict comment names the model it came from, so that a later sweep can count
   what the cheaper one missed.
 

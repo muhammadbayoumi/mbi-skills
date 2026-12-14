@@ -125,11 +125,11 @@ need a larger context:
   lacks.
 
 **Above about 200k, whatever the topic, the session starts no new piece of work and waits
-on nothing** — not CI, a run or another session. The waiting goes to a fresh session, or
-to the app's own watcher where there is one. **A session that size left idle longer than
-the prompt cache lasts — an hour in the desktop app, less on extra usage — hands over
-before it goes on:** the first turn after the cache lapses writes the whole context
-again, which costs many times what reading it does.
+on nothing** — not CI, a run or another session. The waiting goes to a fresh session.
+**A session that size left idle longer than the prompt cache lasts — an hour in the
+desktop app, less on extra usage — hands over before it goes on:** the first turn after
+the cache lapses writes the whole context again, which costs many times what reading it
+does.
 
 **A file is read for the part the task needs:** search it, or read a range. A large file
 is read whole only when it is itself the subject — the document being compared or
@@ -137,5 +137,4 @@ reviewed. Counted on 2026-12-13, one session reached 251k in 16 turns and anothe
 99, reading large files whole.
 
 **Commands that only read, and do not depend on each other, go in one call:** ten in one
-call are one turn, ten calls are ten. A command that changes something runs on its own,
-so that its failure cannot hide behind the next one's output.
+call are one turn, ten calls are ten.

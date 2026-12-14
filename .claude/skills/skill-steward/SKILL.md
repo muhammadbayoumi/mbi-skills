@@ -67,9 +67,9 @@ newest sweep on record is more than a week old.
 
    **A session idle for longer is not woken for this.** The message is a turn, the
    turn reads the session's whole context again, and once the prompt cache has lapsed
-   (an hour, in the desktop app) it writes all of it again first; on 2026-12-14 one open
-   session held 960k. Its answer is looked for in its transcript (3) instead, and it is
-   asked in the next sweep that finds it active.
+   (an hour, in the desktop app) it writes all of it again first; counted on 2026-12-13,
+   one session's context reached 966k. Its answer is looked for in its transcript (3)
+   instead, and it is asked in the next sweep that finds it active.
 
 Then two checks no session will ever report:
 
