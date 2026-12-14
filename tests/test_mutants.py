@@ -701,3 +701,17 @@ def test_a_baseline_past_its_timeout_is_killed_with_its_whole_tree(project: Proj
         "NOT RUN", "its test does not pass on the committed code: TIMEOUT: killed after 4 s"]
     assert project.seen() == [] and project.source.read_bytes() == SOURCE
     assert not project.ticking(), "a process the baseline started outlived the kill"
+
+
+def test_an_unexpected_error_while_a_mutant_runs_puts_the_file_back_and_exits_2(
+        project: Project, capsys: pytest.CaptureFixture, monkeypatch: pytest.MonkeyPatch):
+    def breaks(proc, timeout):
+        raise ValueError("a bug in the runner")
+
+    monkeypatch.setattr(mutants, "wait", breaks)
+    monkeypatch.setattr(mutants, "baseline", lambda *a: ("SURVIVED", "nothing failed"))
+    assert project.run(ADD_MINUS, TWICE_PLUS) == 2
+    out = capsys.readouterr().out
+    assert "An error stopped the run" in out and "a bug in the runner" in out
+    assert project.rows()["twice-plus"][2:] == ["NOT RUN", "the run stopped before it"]
+    assert project.source.read_bytes() == SOURCE
