@@ -1,6 +1,6 @@
 ---
 name: record-it
-description: Where work is kept — the gh and git command for each kind of record and each kind of question. Use when recording a finding, a plan, a handover or progress; when asked what is open, in flight, or how many («عاوز اعرف اى open»); and when digging for why a line exists, what an old requirement or decision number cited in a code comment means, or whether something was already decided.
+description: Where work is kept — the gh and git command for each kind of record and each kind of question, and when a session hands its work over to the record. Use when recording a finding, a plan, a handover or progress; when a piece of work ends and the next would start in the same session; when asked what is open, in flight, or how many («عاوز اعرف اى open»); and when digging for why a line exists, what an old requirement or decision number cited in a code comment means, or whether something was already decided.
 ---
 
 # The tools, not the files
@@ -103,3 +103,38 @@ limit and run it again.
 - **`gh` finds the repository from the current directory.** Outside a clone, pass
   `-R <owner>/<repo>` to `gh issue` and `gh pr`, and set `GH_REPO=<owner>/<repo>` for
   `gh api`.
+
+## The session's own size
+
+**A session is the costliest place work is kept: everything in it is read again on every
+turn.** At 500k of context one `ls` costs 500k. Counted on 2026-12-13 over every
+transcript since September, 97% of all tokens were context read again, and 74% of the
+main sessions' tokens were spent with the context above 300k. The session reads its size
+with its own usage tool, which in the desktop app reports the context as well as the plan.
+
+**At the end of each piece of work, the session reads its size and decides.** The owner
+set this on 2026-12-14 as a judgment by topic, not a fixed cut, because a hard topic may
+need a larger context:
+- **The next piece is separate:** a new session, whatever the size. Hand over by the
+  table's row above, and say so.
+- **Above about 200k, and the next step needs nothing only this conversation holds:**
+  hand over.
+- **A hard piece that does need it** — a diagnosis half-way through, a design whose
+  decisions are still being made with the owner — goes on here, once every decision so
+  far is in the record word for word, so that a compaction loses nothing the record
+  lacks.
+
+**Above about 200k, whatever the topic, the session starts no new piece of work and waits
+on nothing** — not CI, a run or another session. The waiting goes to a fresh session.
+**A session that size left idle longer than the prompt cache lasts — an hour in the
+desktop app, less on extra usage — hands over before it goes on:** the first turn after
+the cache lapses writes the whole context again, which costs many times what reading it
+does.
+
+**A file is read for the part the task needs:** search it, or read a range. A large file
+is read whole only when it is itself the subject — the document being compared or
+reviewed. Counted on 2026-12-13, one session reached 251k in 16 turns and another 532k in
+99, reading large files whole.
+
+**Commands that only read, and do not depend on each other, go in one call:** ten in one
+call are one turn, ten calls are ten.
