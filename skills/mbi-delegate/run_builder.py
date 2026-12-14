@@ -4,10 +4,11 @@
 The builder (GLM today) runs in Claude Code, in a worktree of the target repository, with:
 - a clean environment: none of the lead's Claude, GitHub or app variables;
 - its own Claude Code config folder, so no Claude login, MCP server or skill of the owner's;
-- an empty gh config and no git credential helper, so it cannot push or call GitHub;
+- an empty gh config and no git credential helper, so its tools cannot push or call GitHub;
 - its own model key, read from the owner's user environment.
-Its code still runs as the owner's user: the tests it writes, and the check this launcher
-runs. That keeps credentials out of its environment, but it is not a sandbox.
+That holds for its tools only. Its code runs as the owner's Windows user: the tests it
+writes and runs, and the check this launcher runs. That code reaches whatever the owner's
+account can, the owner's GitHub login and the model key included. It is not a sandbox.
 
 The launcher does everything that needs GitHub: it reads the task, checks the builder's
 work, pushes it, opens the pull request and posts the builder's answers.
@@ -108,6 +109,8 @@ def git(repo, *args, env=None, check=True, input=None):
     worktree of this clone, and its code runs here."""
     cmd = ["git", "-C", repo, "-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false",
            "-c", "http.proxy=", "-c", "http.sslVerify=true",
+           # A stalled network ends the call instead of holding it forever.
+           "-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=60",
            "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", *args]
     return run(cmd, env={**(env or os.environ), "GIT_NO_REPLACE_OBJECTS": "1", "GIT_TERMINAL_PROMPT": "0"},
                check=check, input=input)
@@ -175,15 +178,20 @@ def issue_of(pr_body: str) -> int | None:
 
 class GitHub:
     def __init__(self, login: str, repo: str):
-        self.repo = repo
+        self.repo, self.login = repo, login
         token = run(["gh", "auth", "token", "--user", login]).stdout.strip()
         self.env = {**os.environ, "GH_TOKEN": token}
 
     def gh(self, *args, input=None, check=True) -> str:
-        return run(["gh", *args], env=self.env, input=input, check=check).stdout
+        # gh is one process, so a time limit on it holds when the network stalls.
+        return run(["gh", *args], env=self.env, input=input, check=check, timeout=300).stdout
 
     def get(self, path: str):
         return json.loads(self.gh("api", path))
+
+    def get_all(self, path: str) -> list:
+        """Every page of a list. One page stops at 100, oldest first, and cuts the newest."""
+        return json.loads(self.gh("api", "--paginate", path))
 
     def post(self, number: int, is_pr: bool, text: str, answered: bool = False) -> None:
         self.gh("pr" if is_pr else "issue", "comment", str(number), "--repo", self.repo,
@@ -194,9 +202,13 @@ def review_input(gh, pr: int) -> list[dict]:
     """What a round on the pull request reads, oldest first: each comment and review posted
     after the launcher's last answered round. The launcher's own posts among them come from
     rounds that pushed nothing; they are kept as context, labelled, without the marker."""
-    talk = gh.get(f"repos/{gh.repo}/issues/{pr}/comments?per_page=100")
-    inline = gh.get(f"repos/{gh.repo}/pulls/{pr}/comments?per_page=100")
-    reviews = gh.get(f"repos/{gh.repo}/pulls/{pr}/reviews?per_page=100")
+    # Only what the launcher's own login wrote: anyone may comment on a public repository,
+    # and a comment reaches the builder as the lead's review.
+    def mine(items):
+        return [c for c in items if ((c.get("user") or {}).get("login") or "").lower() == gh.login.lower()]
+    talk = mine(gh.get_all(f"repos/{gh.repo}/issues/{pr}/comments?per_page=100"))
+    inline = mine(gh.get_all(f"repos/{gh.repo}/pulls/{pr}/comments?per_page=100"))
+    reviews = mine(gh.get_all(f"repos/{gh.repo}/pulls/{pr}/reviews?per_page=100"))
     since = max((c["created_at"] for c in talk if ANSWERED in (c["body"] or "")), default="")
     items = [{"id": c["id"], "at": c["created_at"], "where": "", "body": c["body"]} for c in talk]
     items += [{"id": c["id"], "at": c["created_at"],
@@ -236,8 +248,9 @@ def prompt_for(repo: str, number: int, title: str, task: str, pr: int | None, re
                 "then what changed and the check's result.\n")
     else:
         text = (f"You are the builder. Pull request #{pr} builds issue #{number} of {repo}: {title}\n{RULES}"
-                "- The lead reviewed it. Answer every review comment below: fix it, or say why not. Then write "
-                ".builder/replies.md with a `## <comment id>` section for each comment, saying what you changed or why not.\n"
+                "- The lead reviewed it. Answer each comment below marked must fix or should fix: fix it, or say why not. "
+                "Leave anything marked optional alone. Then write .builder/replies.md with a `## <comment id>` section "
+                "for each comment you answered, saying what you changed or why not.\n"
                 f"- A comment {EARLIER} says what that run asked, or why it stopped; that run pushed nothing. "
                 "It is context: it needs no answer and no section.\n")
     text += f"\nThe task, as the lead wrote it:\n\n<task>\n{task.strip()}\n</task>\n"
@@ -267,6 +280,8 @@ def builder_env(name: str, cfg: Path, key: str) -> dict:
         "GIT_AUTHOR_NAME": who, "GIT_AUTHOR_EMAIL": email,
         "GIT_COMMITTER_NAME": who, "GIT_COMMITTER_EMAIL": email,
         "PYTHONUTF8": "1",
+        # Claude Code keeps Anthropic credentials, the model key here, out of the commands it runs.
+        "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1",
     })
     return env
 
@@ -288,6 +303,29 @@ def exclude(clone: Path, *patterns: str) -> None:
     if missing:
         with path.open("a", encoding="utf-8", newline="\n") as f:
             f.write("".join(f"{p}\n" for p in missing))
+
+
+def kill_tree(p: subprocess.Popen) -> None:
+    """Stop a process and every process it started."""
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+    else:
+        os.killpg(p.pid, 9)
+    p.wait()
+
+
+def run_check(command: str, cwd: Path, env: dict, out: Path, timeout_s: int) -> int | None:
+    """Run the check with its output in a file, not a pipe: on Windows a shell's child keeps a
+    pipe open after the shell is killed, and the wait never ends. Past its time the whole
+    tree is stopped. Returns the exit code, or None when it was stopped."""
+    with out.open("w", encoding="utf-8") as f:
+        p = subprocess.Popen(command, shell=True, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT,
+                             start_new_session=sys.platform != "win32")
+        try:
+            return p.wait(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            kill_tree(p)
+            return None
 
 
 def run_builder(cmd: list[str], cwd: Path, env: dict, prompt: str, log: Path, timeout_s: int,
@@ -360,7 +398,8 @@ def main() -> int:
     a.add_argument("--builder", default="glm", choices=sorted(BUILDERS))
     a.add_argument("--test", default="python -m pytest -q", help="the task's check, run before anything is pushed")
     a.add_argument("--max-turns", type=int, default=80)
-    a.add_argument("--timeout-min", type=int, default=60)
+    a.add_argument("--timeout-min", type=int, default=60, help="the builder's time limit")
+    a.add_argument("--check-timeout-min", type=int, default=20, help="the check's own time limit")
     a.add_argument("--dry-run", action="store_true")
     a.add_argument("--keep", action="store_true", help="keep the worktree afterwards")
     args = a.parse_args()
@@ -385,6 +424,9 @@ def main() -> int:
         if not issue_no:
             raise SystemExit(f"#{args.pr} names no issue it closes: pass --issue")
     issue = gh.get(f"repos/{repo}/issues/{issue_no}")
+    author = (issue.get("user") or {}).get("login") or ""
+    if author.lower() != args.gh_user.lower():
+        raise SystemExit(f"#{issue_no} was opened by {author}, not {args.gh_user}: the builder takes its tasks from the lead")
     task, title = issue["body"] or "", issue["title"]
     main_branch = gh.get(f"repos/{repo}")["default_branch"]
 
@@ -405,125 +447,131 @@ def main() -> int:
             git(clone, "worktree", "remove", "--force", wt, check=False)
             git(clone, "branch", "-D", branch, check=False)
 
-    b = BUILDERS[args.builder]
-    cfg = Path.home() / ".claude-builders" / args.builder
-    (cfg / "gh").mkdir(parents=True, exist_ok=True)
-    (cfg / "runs").mkdir(exist_ok=True)
-    (cfg / "settings.json").write_text(json.dumps(SETTINGS, indent=2), encoding="utf-8")
-    key = user_env_value(b["key_var"]).strip()
-    key_ok = bool(re.fullmatch(b["key_shape"], key))
-    env = builder_env(args.builder, cfg, key or "not-set")
-    review = review_input(gh, args.pr) if args.pr else None
-    if args.pr and all(c["where"] == EARLIER for c in review):
-        cleanup()
-        raise SystemExit(f"no review comments on #{args.pr} after the builder's last answer")
-    prompt = prompt_for(repo, issue_no, title, task, args.pr, review)
-    claude = find_claude()
-    expect = b["model"].split("-")[0]
-    cmd = [claude, "-p", "--output-format", "stream-json", "--verbose", "--max-turns", str(args.max_turns)]
-    stamp = time.strftime("%Y%m%d-%H%M%S")
-    log = cfg / "runs" / f"{stamp}-{repo.replace('/', '_')}-{issue_no}{f'-pr{args.pr}' if args.pr else ''}.jsonl"
-    print(json.dumps({"repo": repo, "issue": issue_no, "pr": args.pr, "branch": branch, "base": base,
-                      "worktree": str(wt), "claude": claude, "task_files": files_of(task),
-                      "builder_env": sorted(env)}, indent=1))
-
-    if args.dry_run:
-        print("\n--- prompt ---\n" + prompt)
-        cred = run(["git", "-C", wt, "credential", "fill"], env=env, check=False,
-                   input="protocol=https\nhost=github.com\n\n")
-        print("git credentials reachable by the builder:", "yes" if "password=" in cred.stdout else "no")
-        st = run(["gh", "auth", "status"], env=env, check=False)
-        print("gh login reachable by the builder:", "yes" if st.returncode == 0 else "no")
-        print("model key set:", "yes" if key else "no", "| looks right:", "yes" if key_ok else "no")
-        if key_ok:
-            # One tiny request through Claude Code itself: the Coding Plan serves its supported
-            # tools only, so the launcher never calls the model's API directly.
-            _, res, why, _ = run_builder([claude, "-p", "--output-format", "stream-json", "--verbose",
-                                          "--max-turns", "1", "--tools", ""], wt, env,
-                                         "Reply with the single word OK.", log.with_suffix(".dry-run.jsonl"),
-                                         180, expect, key)
-            why = why or (mask(str(res.get("result", "no answer")), key)[:300] if not res or res.get("is_error") else None)
-            print("model server answers:", "yes" if why is None else f"no: {why}")
-        cleanup()
-        return 0
-
-    if not key_ok:
-        cleanup()
-        raise SystemExit(f"{b['key_var']} is {'not set' if not key else f'{len(key)} characters and not the right shape'}:"
-                         f" a key is {b['key_hint']}. Copy it with the site's copy button and set it again.")
-    t0 = time.time()
-    init, result, problem, code = run_builder(cmd, wt, env, prompt, log, args.timeout_min * 60, expect, key)
-    if problem:
-        cleanup()
-        print(f"{problem}. Log: {log}", file=sys.stderr)
-        return code
-    minutes = round((time.time() - t0) / 60, 1)
-    turns = result.get("num_turns", "?")
-    where = (args.pr, True) if args.pr else (issue_no, False)
-    who = f"**Builder: {args.builder.upper()}** ({init.get('model', b['model'])}, {turns} turns, {minutes} min)"
-    notes = wt / ".builder"
-
-    if (notes / "questions.md").exists():
-        gh.post(*where, f"{who} stopped with questions. Nothing was pushed.\n\n"
-                + (notes / "questions.md").read_text(encoding="utf-8"))
-        cleanup()
-        return 3
-    head = git(wt, "rev-parse", "HEAD").stdout.strip()
-    commits = git(clone, "rev-list", "--count", f"{base}..{head}").stdout.strip()
-    if result.get("is_error") or commits == "0":
-        # A run can end in error after it committed, at the turn limit for one, and its
-        # commits are then unfinished work: nothing is pushed either way.
-        why = (f"stopped before it finished ({result.get('subtype') or 'error'})" if result.get("is_error")
-               else "ended without a commit")
-        detail = str(result.get("result") or "").strip()[:500]
-        gh.post(*where, f"{who} {why}. Nothing was pushed." + (f"\n\n{detail}" if detail else ""))
-        cleanup()
-        return 6
-    changed = git(clone, "diff", "--name-only", f"origin/{main_branch}...{head}").stdout.split()
-    outside = out_of_scope(changed, files_of(task))
-    if outside:
-        gh.post(*where, f"{who} changed files outside the task: " + ", ".join(f"`{f}`" for f in outside)
-                + ". Nothing was pushed.")
-        cleanup()
-        return 4
-    left = git(wt, "status", "--porcelain").stdout.strip()
-
-    # The check runs on a clean checkout of exactly the commit that would be pushed, with the
-    # builder's environment minus its model key.
-    chk = clone / ".claude" / "worktrees" / f"check-{issue_no}"
-    git(clone, "worktree", "remove", "--force", chk, check=False)
-    git(clone, "worktree", "add", "-q", "--detach", chk, head)
     try:
-        t = subprocess.run(args.test, shell=True, cwd=chk, env=check_env(env), capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=args.timeout_min * 60)
-    finally:
-        git(clone, "worktree", "remove", "--force", chk, check=False)
-    if t.returncode:
-        gh.post(*where, f"{who} committed, but `{args.test}` fails on its commit. Nothing was pushed.\n\n```\n"
-                + (t.stdout + t.stderr)[-1500:] + "\n```")
-        cleanup()
-        return 5
+        b = BUILDERS[args.builder]
+        cfg = Path.home() / ".claude-builders" / args.builder
+        (cfg / "gh").mkdir(parents=True, exist_ok=True)
+        (cfg / "runs").mkdir(exist_ok=True)
+        # The builder may run the task's check itself, whatever command it is.
+        settings = {**SETTINGS, "permissions": {**SETTINGS["permissions"], "allow": ALLOW + [f"Bash({args.test}:*)"]}}
+        (cfg / "settings.json").write_text(json.dumps(settings, indent=2), encoding="utf-8")
+        key = user_env_value(b["key_var"]).strip()
+        key_ok = bool(re.fullmatch(b["key_shape"], key))
+        env = builder_env(args.builder, cfg, key or "not-set")
+        review = review_input(gh, args.pr) if args.pr else None
+        if args.pr and all(c["where"] == EARLIER for c in review):
+            raise SystemExit(f"no review comments on #{args.pr} after the builder's last answer")
+        prompt = prompt_for(repo, issue_no, title, task, args.pr, review)
+        claude = find_claude()
+        expect = b["model"].split("-")[0]
+        cmd = [claude, "-p", "--output-format", "stream-json", "--verbose", "--max-turns", str(args.max_turns)]
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        log = cfg / "runs" / f"{stamp}-{repo.replace('/', '_')}-{issue_no}{f'-pr{args.pr}' if args.pr else ''}.jsonl"
+        print(json.dumps({"repo": repo, "issue": issue_no, "pr": args.pr, "branch": branch, "base": base,
+                          "worktree": str(wt), "claude": claude, "task_files": files_of(task),
+                          "builder_env": sorted(env)}, indent=1))
 
-    git(clone, "push", "-q", "origin", f"{head}:refs/heads/{branch}", env=gh.env)
-    unpushed = (f"\n\nThe builder left changes it did not commit, and they were not pushed:\n```\n{left}\n```"
-                if left else "")
-    if args.pr:
-        replies = notes / "replies.md"
-        gh.post(args.pr, True, f"{who} answered the review and pushed `{head[:7]}`.\n\n"
-                + (replies.read_text(encoding="utf-8") if replies.exists() else "(It wrote no answers.)") + unpushed,
-                answered=True)
-        link = f"https://github.com/{repo}/pull/{args.pr}"
-    else:
-        summary = notes / "summary.md"
-        text = summary.read_text(encoding="utf-8") if summary.exists() else f"Build #{issue_no}: {title}\n"
-        head_line, _, body = text.strip().partition("\n")
-        body = (f"{mask(body.strip())}{unpushed}\n\nCloses #{issue_no}\n\n{MARK}\n{who}, through the builder "
-                "launcher. The lead reviews it.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n")
-        link = gh.gh("pr", "create", "--repo", repo, "--head", branch, "--base", main_branch,
-                     "--title", mask(head_line.strip("# ").strip())[:120], "--body-file", "-", input=body).strip()
-    print(json.dumps({"done": link, "turns": turns, "minutes": minutes, "log": str(log), "head": head}))
-    cleanup()
-    return 0
+        if args.dry_run:
+            print("\n--- prompt ---\n" + prompt)
+            cred = run(["git", "-C", wt, "credential", "fill"], env=env, check=False,
+                       input="protocol=https\nhost=github.com\n\n")
+            fails, probe = [], 0
+            reach = "password=" in cred.stdout
+            print("git credentials reachable by the builder's tools:", "yes" if reach else "no")
+            st = run(["gh", "auth", "status"], env=env, check=False)
+            print("gh login reachable by the builder's tools:", "yes" if st.returncode == 0 else "no")
+            print("(Its code is another matter: it runs as the owner, and reaches what the owner's account can.)")
+            print("model key set:", "yes" if key else "no", "| looks right:", "yes" if key_ok else "no")
+            fails += ["git credentials"] * reach + ["gh login"] * (st.returncode == 0) + ["key"] * (not key_ok)
+            if key_ok:
+                # One tiny request through Claude Code itself: the Coding Plan serves its supported
+                # tools only, so the launcher never calls the model's API directly.
+                _, res, why, probe = run_builder([claude, "-p", "--output-format", "stream-json", "--verbose",
+                                              "--max-turns", "1", "--tools", ""], wt, env,
+                                             "Reply with the single word OK.", log.with_suffix(".dry-run.jsonl"),
+                                             180, expect, key)
+                why = why or (mask(str(res.get("result", "no answer")), key)[:300] if not res or res.get("is_error") else None)
+                print("model server answers:", "yes" if why is None else f"no: {why}")
+                fails += ["model"] * (why is not None)
+            print("dry run:", "every check passed" if not fails else "failed: " + ", ".join(fails))
+            return (probe or 2) if fails else 0
+
+        if not key_ok:
+            raise SystemExit(f"{b['key_var']} is {'not set' if not key else f'{len(key)} characters and not the right shape'}:"
+                             f" a key is {b['key_hint']}. Copy it with the site's copy button and set it again.")
+        t0 = time.time()
+        init, result, problem, code = run_builder(cmd, wt, env, prompt, log, args.timeout_min * 60, expect, key)
+        print(f"Log: {log}", file=sys.stderr)
+        if problem:
+            print(f"{problem}. Log: {log}", file=sys.stderr)
+            return code
+        minutes = round((time.time() - t0) / 60, 1)
+        turns = result.get("num_turns", "?")
+        where = (args.pr, True) if args.pr else (issue_no, False)
+        who = f"**Builder: {args.builder.upper()}** ({init.get('model', b['model'])}, {turns} turns, {minutes} min)"
+        notes = wt / ".builder"
+
+        if (notes / "questions.md").exists():
+            gh.post(*where, f"{who} stopped with questions. Nothing was pushed.\n\n"
+                    + (notes / "questions.md").read_text(encoding="utf-8"))
+            return 3
+        head = git(wt, "rev-parse", "HEAD").stdout.strip()
+        commits = git(clone, "rev-list", "--count", f"{base}..{head}").stdout.strip()
+        if result.get("is_error") or commits == "0":
+            # A run can end in error after it committed, at the turn limit for one, and its
+            # commits are then unfinished work: nothing is pushed either way.
+            why = (f"stopped before it finished ({result.get('subtype') or 'error'})" if result.get("is_error")
+                   else "ended without a commit")
+            detail = str(result.get("result") or "").strip()[:500]
+            gh.post(*where, f"{who} {why}. Nothing was pushed." + (f"\n\n{detail}" if detail else ""))
+            return 6
+        # From the commit resolved before the builder ran, which it cannot move. A rename counts
+        # as a deletion and an addition, so a protected file cannot leave under a task's name.
+        changed = [f for f in git(clone, "diff", "--name-only", "--no-renames", "-z", base, head).stdout.split("\0") if f]
+        outside = out_of_scope(changed, files_of(task))
+        if outside:
+            gh.post(*where, f"{who} changed files outside the task: " + ", ".join(f"`{f}`" for f in outside)
+                    + ". Nothing was pushed.")
+            return 4
+        left = git(wt, "status", "--porcelain").stdout.strip()
+
+        # The check runs on a clean checkout of exactly the commit that would be pushed, with the
+        # builder's environment minus its model key.
+        chk = clone / ".claude" / "worktrees" / f"check-{issue_no}"
+        git(clone, "worktree", "remove", "--force", chk, check=False)
+        git(clone, "worktree", "add", "-q", "--detach", chk, head)
+        out = log.with_suffix(".check.txt")
+        try:
+            status = run_check(args.test, chk, check_env(env), out, args.check_timeout_min * 60)
+        finally:
+            git(clone, "worktree", "remove", "--force", chk, check=False)
+        if status != 0:
+            why = f"ran past {args.check_timeout_min} minutes and was stopped" if status is None else "fails on its commit"
+            gh.post(*where, f"{who} committed, but `{args.test}` {why}. Nothing was pushed.\n\n```\n"
+                    + out.read_text(encoding="utf-8", errors="replace")[-1500:] + "\n```")
+            return 5
+
+        git(clone, "push", "-q", "origin", f"{head}:refs/heads/{branch}", env=gh.env)
+        unpushed = (f"\n\nThe builder left changes it did not commit, and they were not pushed:\n```\n{left}\n```"
+                    if left else "")
+        if args.pr:
+            replies = notes / "replies.md"
+            gh.post(args.pr, True, f"{who} answered the review and pushed `{head[:7]}`.\n\n"
+                    + (replies.read_text(encoding="utf-8") if replies.exists() else "(It wrote no answers.)") + unpushed,
+                    answered=True)
+            link = f"https://github.com/{repo}/pull/{args.pr}"
+        else:
+            summary = notes / "summary.md"
+            text = summary.read_text(encoding="utf-8") if summary.exists() else f"Build #{issue_no}: {title}\n"
+            head_line, _, body = text.strip().partition("\n")
+            body = (f"{mask(body.strip())}{unpushed}\n\nCloses #{issue_no}\n\n{MARK}\n{who}, through the builder "
+                    "launcher. The lead reviews it.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n")
+            link = gh.gh("pr", "create", "--repo", repo, "--head", branch, "--base", main_branch,
+                         "--title", mask(head_line.strip("# ").strip())[:120], "--body-file", "-", input=body).strip()
+        print(json.dumps({"done": link, "turns": turns, "minutes": minutes, "log": str(log), "head": head}))
+        return 0
+    finally:
+        cleanup()
 
 
 if __name__ == "__main__":
