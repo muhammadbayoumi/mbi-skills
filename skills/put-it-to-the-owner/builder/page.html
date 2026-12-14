@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}" dir="{{DIR}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{PAGE_TITLE}}</title>
+<style>
+/* Self-contained: no font, script or picture is fetched. Light and dark come from one set
+   of names; the project's drawing style, as its profile names it, sets their values. */
+:root{color-scheme:light dark;
+  --bg:#ffffff;--ink:#16202a;--mute:#56626e;--line:#c6cfd8;--panel:#f3f6f9;
+  --concrete:#e8ecf0;--steel:#1f4fd1;--measure:#b42318;--accent:#1f4fd1}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e1621;--ink:#e3eaf2;--mute:#9fb0c2;--line:#2c3f55;--panel:#142233;
+  --concrete:#1c2c3e;--steel:#8fb0ff;--measure:#ff8a80;--accent:#8fb0ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",Tahoma,Arial,sans-serif}
+header,main{max-width:1200px;margin-inline:auto;padding:22px max(4vw,16px)}
+header{border-bottom:1px solid var(--line)}
+h1{font-size:clamp(24px,3.4vw,34px);line-height:1.2;margin:0 0 8px}
+h2{font-size:19px;line-height:1.3;margin:0 0 8px}
+p{margin:0 0 10px;max-width:75ch}
+.lead{color:var(--mute)}
+/* Each warning the model gave while the options were computed, in its own words. */
+.warning{border-inline-start:3px solid var(--measure);padding-inline-start:10px;color:var(--measure);font-weight:600}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.option{border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.option.recommended{border:2px solid var(--accent)}
+.badge{display:inline-block;margin:0 0 6px;padding:0 10px;border:1.5px solid var(--accent);border-radius:12px;color:var(--accent);font-size:13px;font-weight:700}
+figure{margin:0 0 10px;border:1px solid var(--line);border-radius:6px;padding:6px;background:var(--panel)}
+svg{display:block;width:100%;height:auto}
+svg text{font:600 12px system-ui,"Segoe UI",Tahoma,Arial,sans-serif;fill:var(--ink);direction:ltr}
+.concrete{fill:var(--concrete);stroke:var(--line)}
+.link{fill:none;stroke:var(--mute)}
+.bar{fill:var(--steel)}
+.dim{stroke:var(--measure);stroke-width:1}
+svg text.measure{fill:var(--measure)}
+.outcome{font-variant-numeric:tabular-nums}
+.why{border-inline-start:3px solid var(--accent);padding-inline-start:10px}
+cite{font-style:normal;color:var(--mute)}
+/* What the layout check finds: the labels in the measure colour, and its report on top. */
+svg text.overlap{fill:var(--measure);stroke:var(--measure);stroke-width:.6px}
+#layout-check{margin:0;padding:10px max(4vw,16px);background:var(--measure);color:var(--bg);font-weight:700;white-space:pre-line}
+</style>
+</head>
+<body>
+<p id="layout-check" role="status" hidden></p>
+<header>
+<h1>{{TITLE}}</h1>
+<p class="lead">{{LEAD}}</p>
+<div class="warnings">{{WARNINGS}}</div>
+</header>
+<main>
+<div class="options">{{OPTIONS}}</div>
+</main>
+<script>
+{{LAYOUT_CHECK}}
+</script>
+</body>
+</html>

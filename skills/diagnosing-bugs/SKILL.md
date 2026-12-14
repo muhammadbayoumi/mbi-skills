@@ -99,7 +99,7 @@ The report, in the owner's language:
 - the proposed fix and what else it touches; the regression test and its seam, or that no
   correct seam exists;
 - one question per decision the fix needs (fix as proposed, another way, or leave it),
-  each with the recommended option first.
+  each put as `put-it-to-the-owner` says.
 
 **Nothing changes before the answer except what the diagnosis added**: the loop, its
 fixtures and the tagged instrumentation, which stays until the cleanup whatever the answer
