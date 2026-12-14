@@ -1,14 +1,14 @@
 ---
 name: record-it
-description: Where work is kept — the gh and git command for each kind of record and each kind of question, and when a session hands its work over to the record. Use when recording a finding, a plan, a handover or progress; when a piece of work ends and the next would start in the same session; when asked what is open, in flight, or how many («عاوز اعرف اى open»); and when digging for why a line exists, what an old requirement or decision number cited in a code comment means, or whether something was already decided.
+description: Where work is kept — the gh and git command for each kind of record and each kind of question, and when a session hands its work over to the record. Use when recording a finding, a plan, a handover or progress; when a session publishes an artifact page, which is kept on GitHub too («اى artifact لازم يتحفظ على gitthub»); when a piece of work ends and the next would start in the same session; when asked what is open, in flight, or how many («عاوز اعرف اى open»); and when digging for why a line exists, what an old requirement or decision number cited in a code comment means, or whether something was already decided.
 ---
 
 # The tools, not the files
 
 **The project's half of this skill is `.claude/record-it-profile.md`, at the root of the
 repository the work is in. Read it before the first command.** It carries what this file
-cannot know — where the record lives, how the project records, and its legacy records —
-in the sections `profile-template.md` beside this file
+cannot know — where the record lives, how the project records, its legacy records, and
+where its artifact pages go — in the sections `profile-template.md` beside this file
 (`${CLAUDE_SKILL_DIR}/profile-template.md`) sets out. Where the profile puts the record in
 another repository, every command below takes that repository (`-R <owner>/<repo>`, or
 `GH_REPO=<owner>/<repo>` for `gh api`); where it names another tool, that tool's commands
@@ -35,6 +35,7 @@ matches something else without saying so.
 | record something you are not fixing now | `gh issue create`, one issue per finding unless the profile says otherwise |
 | hand over unfinished work | push the branch first, then `gh issue create` titled `HANDOVER <date> · <branch>: <what is left>`, naming the branch, its head SHA and the next step; the session that reads it closes it — unless the profile says otherwise |
 | a plan and its progress | a milestone — `gh api --paginate 'repos/:owner/:repo/milestones?state=all&per_page=100'` |
+| keep an artifact page | `commit_to_branch.py` beside this file, to the docs branch and the path the profile names — see *Artifact pages* |
 | what is in flight | `gh pr list` |
 | the argument behind a change | `gh pr view <n>` — the argument is in the body, beside its diff |
 | why one line exists | the comment beside it, then `git log -S '<the line>'` |
@@ -62,6 +63,29 @@ the conversation they were said in.
 - **`gh pr list --state all --search`** answers "was this already decided", which is the
   question that saves a session from re-litigating a closed argument. Quote a number or a
   phrase inside the term, or GitHub matches its parts anywhere.
+
+## Artifact pages
+
+**A page published from a session is also committed, with whatever builds it, to the
+repository its work belongs to, at the path the profile names** — the owner's rule of
+2026-12-09: no page is kept only on the machine that made it. The record comment that
+cites the artifact links the committed file, and the decision itself stays in the record,
+because the page is its evidence. **Before the commit, two things are cut from the page
+and from what builds it, because a pushed commit cannot take them back:** a secret — a
+key, a token, a path from one machine — and the personal data of anyone but the owner,
+such as a supplier's name and phone number. The record says what was cut. Nothing else
+keeps a page off GitHub, by the owner's choice of 2026-12-14: screenshots are committed,
+the owner's and the session's, and so are pictures of a host program such as Excel. A
+page with nothing left after the cut stays private, and the record says why. The files
+come from the disk where the session rendered them, and are never fetched back through a
+tool that shows each image: such a tool once showed a session 548 images only so they
+could be copied. Where they are no longer on disk, the record names the files that are
+missing, and fetching them is the owner's call. The commit goes to the profile's docs
+branch through `commit_to_branch.py` beside this file
+(`python "${CLAUDE_SKILL_DIR}/commit_to_branch.py" --help`), with `--root` naming the
+folder the page was rendered in, so each file keeps its place under it and the page's
+links still resolve. The session's worktree is never touched; made by hand, the same
+commit once pushed an emptied file.
 
 ## Counting, not listing
 
