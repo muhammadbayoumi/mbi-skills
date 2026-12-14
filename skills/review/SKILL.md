@@ -92,10 +92,10 @@ One dimension at a time, stopping after each for their word. Per issue:
    kills what the line does not support, demands a demonstration for every must fix, and then
    reads the change cold to find what every reviewer walked past. It records **every kill
    with its reason** — its own success metric is killing findings, so the kill list is
-   the only record of its false negatives. A finding that something is unused, dead or has
-   no caller is believed only after a search of the whole tree — every surface the
-   profile names, the authored sources and their generated copies, and the later
-   branches of a stack — because a reviewer reads the files around the diff, and the
+   the only record of its false negatives. **At every size**, a finding that something is
+   unused, dead or has no caller is believed only after a search of the whole tree — every
+   surface the profile names, the authored sources and their generated copies, and the
+   later branches of a stack — because a reviewer reads the files around the diff, and the
    caller is often on another surface.
 4. **Fix what survives, push, review again.** On a branch that is not yours, what the
    pass finds goes back to its author; the merging session pushes no behaviour change it
