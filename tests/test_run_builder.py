@@ -73,6 +73,32 @@ def test_nothing_outside_the_task_and_nothing_protected_is_pushed():
     assert "Never amend, rebase or reset" in rb.RULES
 
 
+def test_the_rules_name_every_command_the_shell_runs():
+    """#100's build lost 8 turns to commands its shell refused (#104): nothing had told it which
+    ones the shell runs. ALLOW is the one list, and the rules name what it holds."""
+    commands = [e.removeprefix("Bash(").removesuffix(":*)") for e in rb.ALLOW if e.startswith("Bash(")]
+    assert commands
+    for command in commands:
+        assert command in rb.RULES
+
+
+def test_the_rules_name_what_the_shell_refuses():
+    """The same rule says what the shell refuses and what is already set: each is something the
+    builder would otherwise try, and be refused."""
+    for part in ("python -c and git config included", "no cd", "The commit identity is already set."):
+        assert part in rb.RULES
+
+
+def test_shell_of_names_each_bash_rule_and_nothing_else():
+    """The commands in the prompt come from ALLOW and from nowhere else: a rule added there is
+    named with no second edit."""
+    assert rb.shell_of(["Read", "Bash(git branch:*)", "Edit", "Bash(ls:*)"]) == "git branch, ls"
+    assert rb.shell_of(["Read", "Grep"]) == ""
+    # A Bash rule with no :* lets one exact command run. It is no prefix, and names nothing.
+    assert rb.shell_of(["Bash(git status)"]) == ""
+    assert rb.SHELL == rb.shell_of(rb.ALLOW)
+
+
 def test_a_pull_request_names_its_task_by_its_branch_then_by_the_issue_it_closes():
     # The builder's summary comes before the launcher's Closes line, and may name another issue.
     body = "Fixes #4: the parser now reads '5 cm'.\n\nCloses #12\n"

@@ -102,6 +102,16 @@ ALLOW = [
     "Bash(python -m pytest:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git add:*)",
     "Bash(git commit:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(ls:*)", "Bash(mkdir:*)",
 ]
+
+
+def shell_of(allow: list[str]) -> str:
+    """The commands a Bash(<command>:*) rule lets the builder's shell run, for its prompt:
+    it learns them here, not by being refused (#104)."""
+    return ", ".join(e[len("Bash("):-len(":*)")] for e in allow if e.startswith("Bash(") and e.endswith(":*)"))
+
+
+SHELL = shell_of(ALLOW)
+
 DENY = [
     "WebFetch", "WebSearch", "Bash(git push:*)", "Bash(gh:*)", "Bash(curl:*)",
     "Read(~/.claude/**)", "Read(~/.ssh/**)", "Read(~/.config/**)",
@@ -295,6 +305,9 @@ RULES = f"""Rules:
 - Change only the files the task lists under **Files**. Never touch {", ".join(PROTECTED[:-1])} or {PROTECTED[-1]}.
 - If the task is unclear, or needs a file it does not list, write your questions to {NOTES}/{QUESTIONS} and stop.
 - Run the check the task names under **Done when** until it passes, then commit, with a message that says what changed.
+- Your shell runs the task's check and only these commands: {SHELL}; and the read-only commands that need no
+  approval, such as cat, grep and find. Anything else is refused, python -c and git config included. It starts in
+  this folder: run one command at a time, with no cd and no && or ; chain. The commit identity is already set.
 - Add new commits. Never amend, rebase or reset a commit that is already there: such a round is not pushed.
 - Write an invisible character (a no-break space, a direction mark, a zero-width space) in code by its code point, as
   chr(0xA0) in Python, never as the character itself: an edit cannot tell it from a space or from nothing. Not as a
