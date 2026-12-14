@@ -271,6 +271,11 @@ picture stays in the context and is read again on every later turn; counted on
 2026-12-13, one review dry run held over 500.
 
 **After a fix, re-run the dimension whose file changed**, not the panel.
+In the rules files named at the end of this section, **a fix of 50 changed lines or fewer is
+read by the merging session itself**, which says so in a comment on the PR, and no agent
+runs again; above 50, the cold read runs again only when the fix changes what a rule tells
+a session to do, not only its words. The owner set this on 2026-12-14, «أيوه، بعد #67»:
+on #67, the re-runs after fixes of 2 to 58 lines spent more tokens than the two first passes.
 
 **Eight agents is the ceiling for one PR.** Needing more is evidence the change is too big
 to review — the same answer the line-count rule already gives. At 601–1000 lines it leaves
