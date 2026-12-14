@@ -301,6 +301,10 @@ def retry(status):
     return {"type": "system", "subtype": "api_retry", "error_status": status, "error": "x"}
 
 
+def tasks(*ids):
+    return {"type": "system", "subtype": "background_tasks_changed", "tasks": [{"task_id": i} for i in ids]}
+
+
 def test_a_stream_with_no_init_line_fails_the_isolation_check(tmp_path):
     """The check reads the init line. Without one, nothing about the builder was checked."""
     (_, _, problem, code), _ = fake(tmp_path, RESULT)
@@ -369,6 +373,31 @@ def test_a_builder_that_finished_is_not_held_by_what_it_left_running(tmp_path):
     size = beat.stat().st_size
     time.sleep(2)
     assert beat.stat().st_size == size, "what the builder left running was not stopped"
+
+
+def test_a_result_while_a_background_task_runs_is_not_the_last(tmp_path):
+    """Claude Code keeps going after a result while a background task runs: when the task ends
+    it starts another turn and writes a second result. The launcher stopped at the first, which
+    killed the task, and the run could end "without a commit" while the builder would have
+    committed (should fix 1 on #87)."""
+    later = {**RESULT, "num_turns": 2}
+    (_, result, problem, code), log = fake(tmp_path, INIT, tasks("t1"), RESULT, then=(
+        "time.sleep(1)\n"
+        f"print(json.dumps({tasks()!r}), flush=True)\n"
+        f"print(json.dumps({later!r}), flush=True)\n"))
+    assert (code, problem, result["num_turns"]) == (0, None, 2)
+    turns = [json.loads(line)["num_turns"] for line in log.splitlines() if json.loads(line)["type"] == "result"]
+    assert turns == [1, 2]
+
+
+def test_a_result_after_the_background_task_ended_is_the_last(tmp_path):
+    """The notice that ends the last task comes with no tasks, so the result after it is the
+    last: the read stops there, and not at the time limit."""
+    start = time.monotonic()
+    (_, result, problem, code), _ = fake(tmp_path, INIT, tasks("t1"), tasks(), RESULT,
+                                         then="time.sleep(30)", timeout_s=60)
+    assert (code, problem, result["num_turns"]) == (0, None, 1)
+    assert time.monotonic() - start < 10
 
 
 def test_the_run_log_is_masked(tmp_path):
