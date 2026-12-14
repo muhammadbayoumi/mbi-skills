@@ -73,6 +73,13 @@ python "${CLAUDE_SKILL_DIR}/run_builder.py" --repo <clone> --gh-user <login> --i
   When the launcher stops the builder, at its time limit or for a refusal, it stops the
   processes the builder started too. When the builder ends on its own, a process it left
   running may survive: on Windows the builder has usually exited before the launcher acts.
+- **A task built on an open pull request's branch:** `--issue <N> --pr <M>`. The first run
+  builds task N on M's branch: the builder reads the task only, and the launcher pushes to
+  M's branch and posts on M that it built #N. The same command again is that task's review
+  round, which reads only what was posted on M after that post. With `--pr <M>` alone, or
+  with the issue M itself builds, it is a review round, as before. This is also how a fix list
+  reaches the builder on a pull request it did not open: write the fixes as a task, and
+  build it on that branch.
 - **A folder a process still holds is named on stderr.** Stop only a process whose command
   line names that folder, found with `Get-CimInstance Win32_Process`, by its id. Never stop
   every process of one name: other sessions and the owner's tools run the same programs. If
@@ -111,9 +118,10 @@ had written, and `mbi-handoff` now has a rule for each.
   review" block:** the builder here has no GitHub, and the launcher tells it how to answer.
   It answers each must fix and should fix, and leaves an optional alone.
 - **Not clean:** run the builder on the review, with the same command and `--pr <M>` in
-  place of `--issue`. It reads each comment posted since its last answered round, and
-  the launcher posts its answers on the PR. A round that pushed nothing leaves the
-  review for the next one, and that round's own post comes along as context.
+  place of `--issue`; for a task built on a pull request's branch, the same command it was
+  built with. It reads each comment posted since its last answered round, and the launcher
+  posts its answers on the PR. A round that pushed nothing leaves the review for the next
+  one, and that round's own post comes along as context.
 - **Clean:** tell the owner it is ready for their merge, and put the PR on the builder's
   log, as `mbi-handoff` says. Claude merges only on their word.
 - **Three rounds that end not clean go back to the owner,** and the PR goes on the

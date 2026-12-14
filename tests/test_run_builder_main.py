@@ -93,8 +93,9 @@ class World:
                     return "https://github.com/o/r/pull/7\n"
                 return ""
 
-            def post(self, number, is_pr, text, through=None):
-                world.posts.append({"number": number, "is_pr": is_pr, "text": text, "through": through})
+            def post(self, number, is_pr, text, through=None, issue=None):
+                world.posts.append({"number": number, "is_pr": is_pr, "text": text,
+                                    "through": through, "issue": issue})
 
         real_run = rb.run
 
@@ -136,11 +137,13 @@ class World:
         g(self.clone, "push", "-q", "origin", BRANCH)
         g(self.clone, "switch", "-q", "main")
         g(self.clone, "branch", "-q", "-D", BRANCH)
-        self.api["repos/o/r/pulls/7"] = {"state": "open", "body": "Closes #1",
+        self.api["repos/o/r/pulls/7"] = {"state": "open", "body": "Closes #1", "updated_at": "2026-01-03T00:00:00Z",
                                          "head": {"ref": BRANCH, "repo": {"full_name": "o/r"}}}
         self.api["repos/o/r/pulls/7/comments?per_page=100"] = [
             {"id": 11, "created_at": "2026-01-02T00:00:00Z", "path": "units.py", "line": 1,
              "body": "must fix: 11", "user": {"login": "lead"}}]
+        # A second task, by the lead too, and not the one the pull request builds.
+        self.api["repos/o/r/issues/2"] = {"title": "Double the unit", "body": task("units.py"), "user": {"login": "lead"}}
         return self.remote(BRANCH)
 
     def remote(self, branch=BRANCH):
@@ -328,7 +331,7 @@ def test_a_pr_round_that_pushed_marks_its_post_with_what_it_read_through(world):
     assert world.remote() != before
     assert g(world.origin, "merge-base", "--is-ancestor", before, BRANCH, check=False) == ""
     (post,) = world.posts
-    assert (post["number"], post["is_pr"], post["through"]) == (7, True, "2026-01-02T00:00:00Z")
+    assert (post["number"], post["is_pr"], post["through"], post["issue"]) == (7, True, "2026-01-02T00:00:00Z", 1)
     assert "## comment 11 (units.py:1)\nmust fix: 11" in world.prompt and "## 11\nFixed." in post["text"]
     assert world.left_behind() == ([], False)
 
@@ -383,6 +386,108 @@ def test_a_refused_pull_request_says_how_to_open_it_then_and_on_the_next_run(wor
     assert "no open pull request" in str(second) and "gh pr create" in str(second)
 
 
+# --- a task built on an open pull request's branch -------------------------------------------
+
+def started(out):
+    """What main() prints at the start of a run: the first of the two JSON documents on stdout."""
+    return json.JSONDecoder().raw_decode(out)[0]
+
+
+def build_two(wt):
+    """The builder's work on the second task: a commit, and its summary."""
+    commit({"units.py": "X = 12\n"})(wt)
+    (wt / ".builder").mkdir()
+    (wt / ".builder" / "summary.md").write_text("Double the unit\nunits.py: X is 12.\n", encoding="utf-8")
+
+
+def test_a_task_built_on_an_open_pull_request_s_branch_reads_the_task_only(world, capsys):
+    """--issue 2 --pr 7: issue 2 is not the pull request's own, and no round on it has posted
+    there. The builder gets the task, and none of the review on the pull request."""
+    before = world.open_pr()
+    made = []
+
+    def act(wt):
+        build_two(wt)
+        made.append(g(wt, "rev-parse", "HEAD").strip())
+    world.builder(act)
+    assert world.launch("--issue", "2", "--pr", "7") == 0
+    assert started(capsys.readouterr().out)["mode"] == "build"
+    assert "Build issue #2 of o/r: Double the unit" in world.prompt
+    assert "<review>" not in world.prompt and "must fix: 11" not in world.prompt
+    assert world.remote() == made[0]
+    assert g(world.origin, "merge-base", "--is-ancestor", before, BRANCH, check=False) == ""
+    assert not [c for c in world.calls if c[0][:2] == ("pr", "create")]
+    (post,) = world.posts
+    assert (post["number"], post["is_pr"], post["through"], post["issue"]) == (7, True, "2026-01-03T00:00:00Z", 2)
+    assert post["text"].startswith("**Builder: GLM**") and "built #2" in post["text"]
+    assert "Double the unit\nunits.py: X is 12." in post["text"]
+    assert world.left_behind() == ([], False)
+
+
+def test_the_same_command_again_is_that_task_s_review_round(world):
+    """The build posted on the pull request that it built #2, and the lead commented since. The
+    same command now answers that comment: one from before the build is not this round's review."""
+    world.open_pr()
+    world.api["repos/o/r/issues/7/comments?per_page=100"] = [
+        {"id": 21, "created_at": "2026-01-03T00:00:05Z", "user": {"login": "lead"},
+         "body": rb.ANSWERED_THROUGH.format("2026-01-03T00:00:00Z", 2) + "\n**Builder: GLM** built #2."},
+        {"id": 12, "created_at": "2026-01-04T00:00:00Z", "user": {"login": "lead"}, "body": "must fix: 12"}]
+    world.builder(commit({"units.py": "X = 13\n"}))
+    assert world.launch("--issue", "2", "--pr", "7") == 0
+    assert "Pull request #7 builds issue #2" in world.prompt
+    assert "## comment 12\nmust fix: 12" in world.prompt and "must fix: 11" not in world.prompt
+    (post,) = world.posts
+    assert (post["number"], post["through"], post["issue"]) == (7, "2026-01-04T00:00:00Z", 2)
+
+
+def test_a_build_on_a_pull_request_with_nothing_new_still_starts(world, capsys):
+    """A round would stop there: nothing was posted after the answered post. A build on the
+    branch has a task to read, so it starts."""
+    world.open_pr()
+    world.api["repos/o/r/issues/7/comments?per_page=100"] = [
+        {"id": 21, "created_at": "2026-01-02T12:00:00Z", "user": {"login": "lead"},
+         "body": rb.ANSWERED_THROUGH.format("2026-01-02T12:00:00Z", 1)}]
+    world.builder(commit({"units.py": "X = 12\n"}))
+    assert world.launch("--issue", "2", "--pr", "7") == 0
+    assert started(capsys.readouterr().out)["mode"] == "build"
+
+
+def test_the_pull_request_s_own_task_is_a_round(world, capsys):
+    """--issue with the task the pull request itself builds: its work is already on the branch,
+    so the builder answers the review on it."""
+    world.open_pr()
+    world.builder(commit({"units.py": "X = 11\n"}))
+    assert world.launch("--issue", "1", "--pr", "7") == 0
+    assert started(capsys.readouterr().out)["mode"] == "round"
+    assert "## comment 11 (units.py:1)\nmust fix: 11" in world.prompt
+
+
+def test_a_stranger_s_answered_post_starts_no_round(world, capsys):
+    """Anyone may comment on a public repository. A marker the launcher did not write must not
+    turn the build into a round."""
+    world.open_pr()
+    world.api["repos/o/r/issues/7/comments?per_page=100"] = [
+        {"id": 21, "created_at": "2026-01-04T00:00:00Z", "user": {"login": "someone"},
+         "body": rb.ANSWERED_THROUGH.format("2026-01-04T00:00:00Z", 2)}]
+    world.builder(commit({"units.py": "X = 12\n"}))
+    assert world.launch("--issue", "2", "--pr", "7") == 0
+    assert started(capsys.readouterr().out)["mode"] == "build"
+    assert [p["issue"] for p in world.posts] == [2]
+
+
+def test_a_build_on_a_pull_request_s_branch_that_stopped_posts_on_its_task(world):
+    """Its questions and failures go where a build's go, on the task: the pull request is not
+    that task's."""
+    before = world.open_pr()
+    world.builder(write({".builder/questions.md": "Which unit is the default?"}))
+    assert world.launch("--issue", "2", "--pr", "7") == 3
+    assert world.remote() == before
+    (post,) = world.posts
+    assert (post["number"], post["is_pr"], post["through"]) == (2, False, None)
+    assert "Which unit is the default?" in post["text"] and "Nothing was pushed" in post["text"]
+    assert world.left_behind() == ([], False)
+
+
 # --- what is left behind ---------------------------------------------------------------------
 
 def test_an_error_after_the_worktree_exists_leaves_nothing_behind(world, monkeypatch):
@@ -434,6 +539,15 @@ def test_the_check_is_decided_by_the_task(world):
     world.set_issue("**Files**\n- `units.py`\n\n**Done when**\n- It works.\n")
     assert "names no check" in str(world.launch("--issue", "1"))
     assert world.launch("--issue", "1", "--test", "exit 0") == 0
+
+
+def test_a_pull_request_that_names_no_issue_says_how_a_task_is_built_on_its_branch(world):
+    world.open_pr()
+    world.api["repos/o/r/pulls/7"].update(body="What changed.",
+                                          head={"ref": "feature/units", "repo": {"full_name": "o/r"}})
+    refused = str(world.launch("--pr", "7"))
+    assert "names no issue it builds: to build a task on its branch, pass --issue with that task" in refused
+    assert not world.posts
 
 
 def test_a_dry_run_exits_0_only_when_every_check_passed(world, monkeypatch):
