@@ -117,6 +117,7 @@ class World:
     def builder(self, action=lambda wt: None, *, error=None):
         def fake_run_builder(cmd, cwd, env, prompt, log, timeout_s, expect, secret):
             self.prompt, self.cmd, self.env = prompt, cmd, env
+            self.timeout_s = timeout_s
             action(pathlib.Path(cwd))
             result = {"type": "result", "num_turns": 3, "is_error": bool(error), "subtype": error or "success"}
             return {"model": "glm-5.4[1m]"}, result, None, 0
@@ -255,6 +256,23 @@ def test_exit_6_a_run_stopped_at_its_turn_limit_pushes_what_it_committed_nowhere
 
 
 # --- a round that pushes ---------------------------------------------------------------------
+
+def test_the_builder_s_default_limits_are_120_turns_and_120_minutes(world):
+    """The 60-minute default cut #98's finished build just before its commit (#114): a task
+    inside `mbi-handoff`'s size rule must fit the defaults. Read from what the launcher hands
+    the builder, not from the parser, so a default that changes fails here."""
+    world.builder(commit({"units.py": "X = 2\n"}))
+    assert world.launch("--issue", "1") == 0
+    assert world.cmd[world.cmd.index("--max-turns") + 1] == "120"
+    assert world.timeout_s == 120 * 60
+
+
+def test_limits_given_on_the_command_line_replace_the_defaults(world):
+    world.builder(commit({"units.py": "X = 2\n"}))
+    assert world.launch("--issue", "1", "--max-turns", "7", "--timeout-min", "3") == 0
+    assert world.cmd[world.cmd.index("--max-turns") + 1] == "7"
+    assert world.timeout_s == 3 * 60
+
 
 def test_exit_0_the_pushed_commit_is_the_one_the_check_ran_on(world):
     """The check records the commit it ran on, then moves the builder's branch on, as a
