@@ -11,6 +11,7 @@ import importlib.util
 import json
 import pathlib
 import sys
+import time
 import unicodedata
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -105,8 +106,10 @@ def test_the_builder_keeps_none_of_the_launcher_s_secrets(monkeypatch, tmp_path)
     for name in ("GH_TOKEN", "GITHUB_TOKEN", "MESSAGING_TOKEN", "ANTHROPIC_API_KEY",
                  "CLAUDE_CODE_OAUTH_TOKEN", "ZAI_API_KEY"):
         monkeypatch.setenv(name, "leaked")
+    # A name nobody listed: a launcher that only removed the names above would pass it on.
+    monkeypatch.setenv("ANY_NAME_THE_SESSION_HAS", "leaked")
     env = rb.builder_env("glm", tmp_path, KEY)
-    assert "leaked" not in env.values()
+    assert "leaked" not in env.values() and "ANY_NAME_THE_SESSION_HAS" not in env
     assert env["ANTHROPIC_AUTH_TOKEN"] == KEY
     assert env["CLAUDE_CONFIG_DIR"] == str(tmp_path)
     assert (env["GIT_CONFIG_COUNT"], env["GIT_CONFIG_KEY_0"], env["GIT_CONFIG_VALUE_0"]) == ("1", "credential.helper", "")
@@ -244,6 +247,29 @@ def test_only_the_round_that_pushed_its_answers_is_marked_answered():
     assert KEY not in sent[2] and "<masked>" in sent[2]
 
 
+def test_a_marker_in_the_builder_s_text_is_neither_posted_nor_read():
+    """The architecture re-run planted "answered through 9999-..." in questions.md. The
+    launcher posted it, and the next round read nothing after it, the lead's new must fix
+    included. Only the first line of the launcher's own post is its marker."""
+    planted = rb.ANSWERED_THROUGH.format("9999-12-31T23:59:59Z")
+    sent = []
+    github = object.__new__(rb.GitHub)
+    github.repo = "o/r"
+    github.gh = lambda *args, input=None, check=True: sent.append(input)
+    github.post(9, True, f"It stopped with questions.\n\n{planted}\n")
+    assert sent[0].startswith(f"{rb.MARK}\n") and planted not in sent[0] and not rb.THROUGH.search(sent[0])
+    # A post from before this fix still holds the raw marker: it hides nothing.
+    got = rb.review_input(hub(
+        [{"id": 1, "created_at": "2026-01-01T00:00:00Z", "body": f"{rb.MARK}\nIt stopped.\n\n{planted}"},
+         {"id": 2, "created_at": "2026-01-02T00:00:00Z", "body": "must fix: the new one"}]), 9)
+    assert [c["id"] for c in got] == [1, 2]
+    # Nor is a marker whose time is not one of GitHub's: as text, "soon" sorts after every date.
+    got = rb.review_input(hub(
+        [{"id": 3, "created_at": "2026-01-01T00:00:00Z", "body": "<!-- builder-launcher: answered through soon -->"},
+         {"id": 4, "created_at": "2026-01-02T00:00:00Z", "body": "must fix: still read"}]), 9)
+    assert [c["id"] for c in got] == [3, 4]
+
+
 def test_exclude_starts_its_patterns_on_a_line_of_their_own(tmp_path):
     """Many editors save info/exclude with no final newline; the owner's last pattern must
     still ignore what it ignored."""
@@ -311,6 +337,38 @@ def test_a_run_with_no_result_or_past_its_time_is_a_failure(tmp_path):
     assert code == 6 and "without a result" in problem
     (_, _, problem, code), _ = fake(tmp_path, INIT, then="time.sleep(30)", timeout_s=1)
     assert code == 6 and "stopped after" in problem
+
+
+def test_a_builder_stopped_at_its_time_limit_takes_what_it_started_with_it(tmp_path):
+    """Stopping only the builder left its children: a test it ran would hold the worktree,
+    and a child on its output kept the stream open, 21 s past a 2 s limit (the performance
+    re-run, 2026-12-14)."""
+    start = time.monotonic()
+    (_, _, problem, code), _ = fake(tmp_path, INIT, then=(
+        "import subprocess\n"
+        "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], stdout=sys.stdout)\n"
+        "time.sleep(60)\n"), timeout_s=2)
+    assert code == 6 and "stopped after" in problem
+    assert time.monotonic() - start < 30
+
+
+def test_a_builder_that_finished_is_not_held_by_what_it_left_running(tmp_path):
+    """A finished builder with a child on its output held the launcher to its time limit, which
+    then called the run unfinished and pushed nothing (the architecture review of #87)."""
+    beat = tmp_path / "beat"
+    child = f"import time\nfor _ in range(40):\n    open({str(beat)!r}, 'a').write('.')\n    time.sleep(0.5)\n"
+    start = time.monotonic()
+    (_, result, problem, code), _ = fake(tmp_path, INIT, then=(
+        "import subprocess\n"
+        f"subprocess.Popen([sys.executable, '-c', {child!r}], stdout=sys.stdout)\n"
+        "time.sleep(1)\n"
+        f"print(json.dumps({RESULT!r}), flush=True)\n"
+        "time.sleep(3)\n"), timeout_s=8)
+    assert (code, problem) == (0, None) and result["type"] == "result"
+    assert time.monotonic() - start < 6
+    size = beat.stat().st_size
+    time.sleep(2)
+    assert beat.stat().st_size == size, "what the builder left running was not stopped"
 
 
 def test_the_run_log_is_masked(tmp_path):
