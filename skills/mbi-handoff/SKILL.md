@@ -21,13 +21,14 @@ In the other way of working, Claude runs the builder itself, inside the session.
 
 ## 1. Split the work
 
-- **Claude plans, the builder builds.** Settle the plan with the owner first, and put
-  every open decision to them as choices. A builder never decides; when it has to, the
-  task was not ready.
+- **Claude plans, the builder builds.** Settle the plan with the owner first, record
+  their word on it as `record-it` says, and put every open decision to them as choices.
+  A builder never decides; when it has to, the task was not ready.
 - **One task: one issue, one pull request, one goal.**
 - **Small: about 200 changed lines at most, tests included.** Measured on 2026-12-13: a
   task of about 20 lines of code and 40 of tests took GLM 20 turns and 11 minutes, and
-  its PR passed CI on the first push.
+  its PR passed CI on the first push. Read the builder's log first (section 5): while
+  its rounds to clean stay above two, make the next task smaller than the last.
 - **Name every file the task may change, and never put one file in two open tasks.**
   The two PRs would conflict, and the second builder would build on the old file.
 - **Everything the builder needs is in the issue.** It must not need to read the project
@@ -72,17 +73,23 @@ About N lines of code and M of tests.
   finding of the review that followed came from those two words, not from the builder.
 - **Name every invisible or look-alike character by its code point, and ask for it in the
   code the same way** (`chr(0xA0)` in Python), never as the character itself. Invisible
-  is a no-break space, a direction mark or a zero-width space; a look-alike passes for
-  another character, as U+2212 passes for a hyphen. Measured on 2026-12-13: GLM wrote a
+  is a no-break space, a direction mark or a zero-width space. A look-alike passes for a
+  character the task must tell it from: U+2212 for a hyphen, or the Arabic-Indic U+0663
+  for the Persian U+06F3, which share one glyph. Measured on 2026-12-13: GLM wrote a
   literal U+00A0 into the source, then spent 15 of its 43 edits on changes that came out
-  identical, and built a backslash from `chr(92)`. Arabic, and any text that reads as
-  itself, stays as it is written: the owner's projects hold Arabic.
+  identical, and built a backslash from `chr(92)`. Other Arabic, and any text that reads
+  as itself, stays as it is written: the owner's projects hold Arabic.
 - **Name the check exactly as this repository runs it.** The builder runs it before it
   pushes, and CI runs it after.
 - **Say what is out of scope,** or a diligent builder adds it.
+- **Read the repository's `AGENTS.md` first.** Where its rules for a builder contradict
+  the block below (one written for `mbi-delegate`'s launcher says the builder has no
+  GitHub access), settle it with the owner before the issue goes up.
 
-The block that ends every issue, with `<N>` and `<check>` filled in, and `main` changed
-where the repository's default branch has another name:
+The block that ends every issue follows. Fill in `<check>`, and change `main` where the
+repository's default branch has another name. `<N>` is the issue's own number: open the
+issue, then put the number in with `gh issue edit`, because a guessed one can close
+another issue.
 
 ```markdown
 **How to deliver**
@@ -119,8 +126,10 @@ which one.
 When the owner asks for it («راجع PR <N>»):
 
 1. **Run the `review` gate as it stands:** the record, the green by head SHA, reviewers
-   by size. The task issue is the source the requirements dimension judges against. The
-   PR body is the builder's claim.
+   by size. The task issue, with the plan the owner approved, is the source the
+   requirements dimension judges against. The PR body is the builder's claim. Post each
+   reviewer's verdict and brief on the task issue, not on the PR: the builder reads the
+   PR, and a verdict there hands it the reviewer's method.
 2. **Post one review on the head SHA, with the event `COMMENT`.** The builder opened the
    PR under the owner's account, and GitHub refuses an approval or a request for changes
    on one's own PR.
@@ -143,18 +152,21 @@ The block that ends a review that is not clean:
 ```markdown
 **How to answer this review**
 1. `gh pr checkout <N>`, then read every comment: `gh pr view <N> --comments`, and the
-   comments on lines: `gh api repos/{owner}/{repo}/pulls/<N>/comments`.
+   comments on lines: `gh api --paginate repos/{owner}/{repo}/pulls/<N>/comments`.
 2. For each **must fix** and **should fix**: fix it, or say why not. Answer in that
    comment's own thread:
    `gh api -X POST repos/{owner}/{repo}/pulls/<N>/comments/<id>/replies -f body="<answer>"`.
 3. Run `<check>` until it passes, commit, and `git push` to the same branch. Open no new
    pull request.
 4. Then post one comment on the pull request that says what changed.
+5. Never merge, never push to `main`, never force-push, and never close an issue or a
+   pull request.
 ```
 
 **The next round** reviews what the new commits changed, and each answer. An answer
-closes its finding only with a fix or with a reason that holds. As `review` says, re-run
-only the dimension whose file changed.
+closes its finding only with a fix or with a reason that holds. A reason for keeping a
+departure from the owner's words goes to the owner, never accepted for them. As `review`
+says, re-run only the dimension whose file changed.
 
 **Three rounds that end not clean: stop, and put it to the owner.** At that point the
 task was too big or unclear. The cure is a smaller or a clearer task, not a fourth round.
