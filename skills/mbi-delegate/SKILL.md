@@ -66,7 +66,7 @@ What each exit code means, and what to do next:
 | code | meaning | next |
 |---|---|---|
 | 0 | the PR is open, or the answers are pushed | review it (section 4) |
-| 3 | the builder asked questions, posted on the issue or the PR | answer there, fix the task if it was the task, and run again |
+| 3 | the builder asked questions, posted on the issue or the PR | on an issue, answer in the issue's text, because the builder reads only that; on a PR, answer in a comment. Then run again |
 | 4 | it changed files outside the task | the task missed a file, or the builder broke scope: log it as **task** or **rule** |
 | 5 | the check fails on its commit | the output is posted. Run again with the failure as a review comment, or split the task |
 | 6 | no commit, an error, the turn limit, or the time limit | read the log the launcher names. Do not run it again unchanged |
@@ -84,8 +84,9 @@ had written, and `mbi-handoff` now has a rule for each.
 - **Review the PR exactly as `mbi-handoff` says.** Its "How to answer this review" block
   can be left out here, because the launcher tells the builder how to answer.
 - **Not clean:** run the builder on the review, with the same command and `--pr <M>` in
-  place of `--issue`. It reads each comment posted since its last answer, and the
-  launcher posts its answers on the PR.
+  place of `--issue`. It reads each comment posted since its last answered round, and
+  the launcher posts its answers on the PR. A round that pushed nothing leaves the
+  review for the next one, and that round's own post comes along as context.
 - **Clean:** tell the owner it is ready for their merge. Claude merges only on their word.
 - **Three rounds that end not clean go back to the owner,** and the PR goes on the
   builder's log, as `mbi-handoff` says.

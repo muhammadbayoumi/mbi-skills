@@ -34,6 +34,11 @@ import time
 from pathlib import Path
 
 MARK = "<!-- builder-launcher -->"
+# Only the post of a round that pushed its answers carries this one. The next round reads
+# what came after it, so a round that failed leaves the review for the round after.
+ANSWERED = "<!-- builder-launcher: answered -->"
+# How a post of the launcher's, from a round that pushed nothing, is shown to the builder.
+EARLIER = "posted by the launcher in an earlier run"
 
 # What the builder keeps of the launcher's environment. Everything else is dropped.
 KEEP = {
@@ -180,25 +185,34 @@ class GitHub:
     def get(self, path: str):
         return json.loads(self.gh("api", path))
 
-    def post(self, number: int, is_pr: bool, text: str) -> None:
+    def post(self, number: int, is_pr: bool, text: str, answered: bool = False) -> None:
         self.gh("pr" if is_pr else "issue", "comment", str(number), "--repo", self.repo,
-                "--body-file", "-", input=f"{MARK}\n{mask(text)}\n")
+                "--body-file", "-", input=f"{ANSWERED if answered else MARK}\n{mask(text)}\n")
 
 
 def review_input(gh, pr: int) -> list[dict]:
-    """Review comments on the pull request posted after the launcher's last post, oldest first."""
+    """What a round on the pull request reads, oldest first: each comment and review posted
+    after the launcher's last answered round. The launcher's own posts among them come from
+    rounds that pushed nothing; they are kept as context, labelled, without the marker."""
     talk = gh.get(f"repos/{gh.repo}/issues/{pr}/comments?per_page=100")
     inline = gh.get(f"repos/{gh.repo}/pulls/{pr}/comments?per_page=100")
     reviews = gh.get(f"repos/{gh.repo}/pulls/{pr}/reviews?per_page=100")
-    since = max((c["created_at"] for c in talk if MARK in (c["body"] or "")), default="")
+    since = max((c["created_at"] for c in talk if ANSWERED in (c["body"] or "")), default="")
     items = [{"id": c["id"], "at": c["created_at"], "where": "", "body": c["body"]} for c in talk]
     items += [{"id": c["id"], "at": c["created_at"],
                "where": f'{c["path"]}:{c.get("line") or c.get("original_line") or ""}', "body": c["body"]}
               for c in inline]
     items += [{"id": r["id"], "at": r.get("submitted_at") or "", "where": f'review, {r["state"].lower()}',
                "body": r["body"]} for r in reviews]
-    keep = [{**it, "body": it["body"].strip()} for it in items
-            if (it["body"] or "").strip() and MARK not in it["body"] and it["at"] > since]
+    keep = []
+    for it in items:
+        body = (it["body"] or "").strip()
+        if it["at"] <= since:
+            continue
+        if MARK in body:
+            it, body = {**it, "where": EARLIER}, body.replace(MARK, "").strip()
+        if body:
+            keep.append({**it, "body": body})
     return sorted(keep, key=lambda x: x["at"])
 
 
@@ -206,6 +220,9 @@ RULES = """Rules:
 - Change only the files the task lists under **Files**. Never touch .github/, .claude/, AGENTS.md or CLAUDE.md.
 - If the task is unclear, or needs a file it does not list, write your questions to .builder/questions.md and stop.
 - Run the check the task names under **Done when** until it passes, then commit, with a message that says what changed.
+- Write an invisible character (a no-break space, a direction mark, a zero-width space) in code by its code point, as
+  chr(0xA0) in Python, never as the character itself: an edit cannot tell it from a space or from nothing. Not as a
+  backslash escape either: one typed into an edit can arrive as the character itself.
 - The task's **How to deliver** steps are for builders that work on GitHub themselves. Skip them: you have no
   GitHub or network access, and the launcher pushes your commits and opens the pull request.
 - If the repository has an AGENTS.md, follow it as well.
@@ -220,7 +237,9 @@ def prompt_for(repo: str, number: int, title: str, task: str, pr: int | None, re
     else:
         text = (f"You are the builder. Pull request #{pr} builds issue #{number} of {repo}: {title}\n{RULES}"
                 "- The lead reviewed it. Answer every review comment below: fix it, or say why not. Then write "
-                ".builder/replies.md with a `## <comment id>` section for each comment, saying what you changed or why not.\n")
+                ".builder/replies.md with a `## <comment id>` section for each comment, saying what you changed or why not.\n"
+                f"- A comment {EARLIER} says what that run asked, or why it stopped; that run pushed nothing. "
+                "It is context: it needs no answer and no section.\n")
     text += f"\nThe task, as the lead wrote it:\n\n<task>\n{task.strip()}\n</task>\n"
     if review:
         text += "\n<review>\n" + "\n\n".join(
@@ -395,7 +414,7 @@ def main() -> int:
     key_ok = bool(re.fullmatch(b["key_shape"], key))
     env = builder_env(args.builder, cfg, key or "not-set")
     review = review_input(gh, args.pr) if args.pr else None
-    if args.pr and not review:
+    if args.pr and all(c["where"] == EARLIER for c in review):
         cleanup()
         raise SystemExit(f"no review comments on #{args.pr} after the builder's last answer")
     prompt = prompt_for(repo, issue_no, title, task, args.pr, review)
@@ -491,7 +510,8 @@ def main() -> int:
     if args.pr:
         replies = notes / "replies.md"
         gh.post(args.pr, True, f"{who} answered the review and pushed `{head[:7]}`.\n\n"
-                + (replies.read_text(encoding="utf-8") if replies.exists() else "(It wrote no answers.)") + unpushed)
+                + (replies.read_text(encoding="utf-8") if replies.exists() else "(It wrote no answers.)") + unpushed,
+                answered=True)
         link = f"https://github.com/{repo}/pull/{args.pr}"
     else:
         summary = notes / "summary.md"

@@ -11,6 +11,7 @@ import importlib.util
 import json
 import pathlib
 import sys
+import unicodedata
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LAUNCHER = ROOT / "skills" / "mbi-delegate" / "run_builder.py"
@@ -104,28 +105,71 @@ def test_the_prompt_carries_the_rules_the_task_and_the_review():
     build = rb.prompt_for("o/r", 5, "Add x", "**Files**\n- `x.py`", None, None)
     for part in ("<task>", "`x.py`", ".builder/summary.md", ".builder/questions.md", "How to deliver"):
         assert part in build
-    answer = rb.prompt_for("o/r", 5, "Add x", "t", 9, [{"id": 1, "where": "x.py:3", "body": "fix it"}])
+    answer = rb.prompt_for("o/r", 5, "Add x", "t", 9, [{"id": 1, "where": "x.py:3", "body": "fix it"},
+                                                       {"id": 2, "where": rb.EARLIER, "body": "it stopped"}])
     assert "## comment 1 (x.py:3)\nfix it" in answer and ".builder/replies.md" in answer
+    assert f"## comment 2 ({rb.EARLIER})\nit stopped" in answer
+    assert f"A comment {rb.EARLIER}" in answer and "needs no answer" in answer
 
 
-def test_a_review_round_reads_only_what_came_after_the_builder_s_last_answer():
+def test_the_rules_ask_for_an_invisible_character_by_its_code_point_and_hold_none():
+    """Measured on 2026-12-13: a literal U+00A0 in the source cost the fix round 15 of its 43
+    edits, and 9 of those had the character on both sides. On 2026-12-14 the handover's own
+    example, a backslash escape, reached GitHub as the character itself."""
+    assert "chr(0xA0)" in rb.RULES
+    for prompt in (rb.prompt_for("o/r", 5, "t", "t", None, None), rb.prompt_for("o/r", 5, "t", "t", 9, [])):
+        hidden = [hex(ord(c)) for c in prompt if unicodedata.category(c) in ("Zs", "Cf") and c != " "]
+        assert not hidden
+
+
+def hub(talk, inline=(), reviews=()):
+    """GitHub as review_input reads it: the pull request's talk, its comments on lines, and
+    its reviews."""
     class FakeGitHub:
         repo = "o/r"
 
         def get(self, path):
             if "/issues/" in path:
-                return [{"id": 1, "created_at": "2026-01-01T00:00:00Z", "body": "old talk"},
-                        {"id": 2, "created_at": "2026-01-02T00:00:00Z", "body": f"{rb.MARK}\nanswered"},
-                        {"id": 3, "created_at": "2026-01-03T00:00:00Z", "body": "new talk"}]
-            if path.split("?")[0].endswith("/comments"):
-                return [{"id": 4, "created_at": "2026-01-01T12:00:00Z", "path": "a.py", "line": 2, "body": "old"},
-                        {"id": 5, "created_at": "2026-01-04T00:00:00Z", "path": "a.py", "line": 9, "body": "new"}]
-            return [{"id": 6, "submitted_at": "2026-01-05T00:00:00Z", "state": "COMMENTED", "body": "summary"},
-                    {"id": 7, "submitted_at": "2026-01-05T00:00:00Z", "state": "COMMENTED", "body": ""}]
+                return list(talk)
+            return list(inline if path.split("?")[0].endswith("/comments") else reviews)
 
-    got = rb.review_input(FakeGitHub(), 9)
+    return FakeGitHub()
+
+
+def test_a_review_round_reads_only_what_came_after_the_last_answered_round():
+    got = rb.review_input(hub(
+        [{"id": 1, "created_at": "2026-01-01T00:00:00Z", "body": "old talk"},
+         {"id": 2, "created_at": "2026-01-02T00:00:00Z", "body": f"{rb.ANSWERED}\nanswered"},
+         {"id": 3, "created_at": "2026-01-03T00:00:00Z", "body": "new talk"}],
+        [{"id": 4, "created_at": "2026-01-01T12:00:00Z", "path": "a.py", "line": 2, "body": "old"},
+         {"id": 5, "created_at": "2026-01-04T00:00:00Z", "path": "a.py", "line": 9, "body": "new"}],
+        [{"id": 6, "submitted_at": "2026-01-05T00:00:00Z", "state": "COMMENTED", "body": "summary"},
+         {"id": 7, "submitted_at": "2026-01-05T00:00:00Z", "state": "COMMENTED", "body": ""}]), 9)
     assert [c["id"] for c in got] == [3, 5, 6]
     assert got[1]["where"] == "a.py:9"
+
+
+def test_a_round_that_pushed_nothing_does_not_hide_the_review_it_never_answered():
+    """On builder-sandbox#2 the fix round stopped at the turn limit. Its post carried the
+    launcher's marker, and the next round began after that post: the review was gone."""
+    got = rb.review_input(hub(
+        [{"id": 1, "created_at": "2026-01-01T00:00:00Z", "body": f"{rb.ANSWERED}\nround one"},
+         {"id": 2, "created_at": "2026-01-03T00:00:00Z", "body": f"{rb.MARK}\nIt stopped. Nothing was pushed."}],
+        [{"id": 3, "created_at": "2026-01-02T00:00:00Z", "path": "a.py", "line": 4, "body": "must fix: x"}],
+        [{"id": 4, "submitted_at": "2026-01-02T00:00:00Z", "state": "COMMENTED", "body": "must fix 1"}]), 9)
+    assert [c["id"] for c in got] == [3, 4, 2]
+    assert (got[2]["where"], got[2]["body"]) == (rb.EARLIER, "It stopped. Nothing was pushed.")
+
+
+def test_only_the_round_that_pushed_its_answers_is_marked_answered():
+    sent = []
+    github = object.__new__(rb.GitHub)
+    github.repo = "o/r"
+    github.gh = lambda *args, input=None, check=True: sent.append(input)
+    github.post(9, True, "It stopped. Nothing was pushed.")
+    github.post(9, True, "It answered the review.", answered=True)
+    assert sent[0].startswith(f"{rb.MARK}\n") and rb.ANSWERED not in sent[0]
+    assert sent[1].startswith(f"{rb.ANSWERED}\n")
 
 
 def fake(tmp_path, *lines, then="", timeout_s=30):
