@@ -1,6 +1,6 @@
 # Review profile — mbi-skills
 
-This repository's half of the `review` skill, which lives in it. The skill carries the
+This repository's half of the `mbi-review` skill, which lives in it. The skill carries the
 dimensions, the ranks, the gate and the budget; this carries the six things it cannot
 know.
 
@@ -63,6 +63,6 @@ no second runner and no browser tier.
 
 ## Also, because `mbi-handoff` and `mbi-delegate` read it
 
-**Who merges a builder's pull request:** the session that reviewed it, once `review`'s
+**Who merges a builder's pull request:** the session that reviewed it, once `mbi-review`'s
 gate is clean and CI is green on its head SHA. The owner's words, 2026-12-14:
 «كمل مع الاخذ فى الاعتبار البناء ل GLM والمراجعة والدمك لك».

@@ -148,4 +148,4 @@ had written, and `mbi-handoff` now has a rule for each.
 
 The builder spends the Coding Plan's quota, not Claude's. That plan has a 5-hour and a
 weekly quota of its own (z.ai, Coding Plan, Usage). The review is Claude's own work, and
-`review`'s 75% rule holds for its agents.
+`mbi-review`'s 75% rule holds for its agents.

@@ -127,10 +127,10 @@ def test_a_skill_that_reads_a_profile_ships_its_template(skill: pathlib.Path):
 
 def test_this_repository_s_own_profile_follows_the_template():
     """THE ONE PROFILE THIS SUITE CAN SEE. Every other profile lives in its own project,
-    where the sweep compares it; this repository is reviewed by `review` too, so its
+    where the sweep compares it; this repository is reviewed by `mbi-review` too, so its
     profile's numbered headings are held here to the template's, word for word."""
-    own = ROOT / ".claude" / "review-profile.md"
-    template = ROOT / "skills" / "review" / TEMPLATE
+    own = ROOT / ".claude" / "mbi-review-profile.md"
+    template = ROOT / "skills" / "mbi-review" / TEMPLATE
     assert SECTION.findall(own.read_text(encoding="utf-8")) == SECTION.findall(
         template.read_text(encoding="utf-8")), (
         f"the numbered headings of {own.relative_to(ROOT)} differ from "

@@ -1,10 +1,10 @@
 # Review profile — <project>
 
-<!-- The template for a project's half of the `review` skill. Copy this file to
-     `.claude/review-profile.md` at the root of the project's repository, replace every
+<!-- The template for a project's half of the `mbi-review` skill. Copy this file to
+     `.claude/mbi-review-profile.md` at the root of the project's repository, replace every
      <…> and every instruction in italics, and delete these comment lines. If the
      repository's .gitignore ignores `.claude/`, change that line to `.claude/*` and add
-     `!.claude/review-profile.md` after it: a negation under an ignored directory has no
+     `!.claude/mbi-review-profile.md` after it: a negation under an ignored directory has no
      effect, and git never tracks the file.
 
      The numbered sections are the contract the skill reads: keep all six, with these
@@ -20,7 +20,7 @@
      When this template changes, every project's profile is brought into line with it;
      the skills session's sweep compares each profile's headings with these. -->
 
-The project's half of the `review` skill. The skill is the same file in every project and
+The project's half of the `mbi-review` skill. The skill is the same file in every project and
 carries the dimensions, the ranks, the gate and the budget. This carries what it cannot
 know, and nothing else.
 

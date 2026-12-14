@@ -1,4 +1,4 @@
-"""The script record-it ships for keeping artifact pages on a docs branch (#41).
+"""The script mbi-record ships for keeping artifact pages on a docs branch (#41).
 
 WHY IT IS TESTED. Made by hand, the same commit once pushed a file emptied by a command
 that had failed, and it could as easily have landed on a session's own branch. Each test
@@ -19,7 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "skills" / "record-it" / "commit_to_branch.py"
+SCRIPT = ROOT / "skills" / "mbi-record" / "commit_to_branch.py"
 BRANCH = "docs/pages"
 DEST = "docs/area/pages/2026-12-09-page"
 

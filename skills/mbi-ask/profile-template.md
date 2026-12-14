@@ -1,7 +1,7 @@
 # Decision profile — <project>
 
 <!-- The template for a project's half of the skill beside it. Copy this file to
-     `.claude/put-it-to-the-owner-profile.md` at the root of the project's repository,
+     `.claude/mbi-ask-profile.md` at the root of the project's repository,
      replace every <…> and every instruction in italics, and delete these comment lines.
      If the repository's .gitignore ignores `.claude/`, change that line to `.claude/*`
      and add the same path after it with a `!` before it: a negation under an ignored
@@ -48,5 +48,5 @@ restating it.*
 ## 4. Where pages go
 
 *Where a page and its builder are kept, by pointing to the section of the project's
-`.claude/record-it-profile.md` that says so. Not restated here. Where that profile does
+`.claude/mbi-record-profile.md` that says so. Not restated here. Where that profile does
 not say yet, "Not on record —" and the question, and the question goes to the record.*

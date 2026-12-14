@@ -1,5 +1,5 @@
 ---
-name: skill-steward
+name: mbi-steward
 description: How the shared skills are kept current - the loop the skills session runs. Use at the start of any work in the mbi-skills repository, and whenever the owner asks to develop, update, audit or create a skill, to "sweep" or "check the other sessions", or to see what is wrong with the skills.
 ---
 
@@ -10,7 +10,7 @@ never by an impulse: **intake → triage → change → release → close**. Eve
 skill work starts at intake, because the most valuable finding is usually already
 written down.
 
-The other half of this loop is the shared `skill-feedback` skill, which is how any
+The other half of this loop is the shared `mbi-feedback` skill, which is how any
 session in any project puts a signal on the record. This file is how the record is
 emptied.
 
@@ -58,7 +58,7 @@ newest sweep on record is more than a week old.
    > Skills sweep. In this session, did any skill (a) tell you something wrong or out
    > of date, (b) fail to load when it should have, or load when it should not,
    > (c) assume something untrue in this project? And (d) did you do any multi-step
-   > procedure by hand that you expect to do again? Answer per the `skill-feedback`
+   > procedure by hand that you expect to do again? Answer per the `mbi-feedback`
    > skill, or "nothing". Do not stop your current work for this.
 
    **Never message a session that is waiting on the owner** — the message arrives as a
@@ -130,7 +130,7 @@ writing anything. Which skills exist and what they demand is the owner's decisio
 - A changed guard is proved by `python tools/break_guards.py`, which breaks each one
   on purpose: a guard that nothing can fail is not a guard. It rewrites the tree it
   stands in, so it refuses to run in the clone the junction serves.
-- The diff goes through the `review` skill with this repository's profile. A change to
+- The diff goes through the `mbi-review` skill with this repository's profile. A change to
   a skill's **rules** crosses the surface the profile names, and the cold read it
   earns here is a behavioural one: a fresh agent, given only the skill and a realistic
   task, told to write nothing outside its scratch space, and judged on what it did —

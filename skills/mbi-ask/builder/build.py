@@ -2,7 +2,7 @@
 
     python -I build.py --model <the model's .py file> --out index.html
 
-A skeleton. A page starts as a copy of this folder, outside the repository; record-it
+A skeleton. A page starts as a copy of this folder, outside the repository; mbi-record
 keeps the finished page. The part marked QUESTION is then rewritten for the decision at
 hand, and the rest stays as it is. The standard library only.
 

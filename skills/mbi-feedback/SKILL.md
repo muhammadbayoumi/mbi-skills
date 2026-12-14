@@ -1,5 +1,5 @@
 ---
-name: skill-feedback
+name: mbi-feedback
 description: Record that a skill failed, went stale, misfired, or is missing, so the skills repository can fix it. Use the moment the owner corrects something a skill told you to do, a skill's step is wrong or impossible here, a skill should have loaded and did not (or loaded when it should not), you do the same multi-step procedure by hand a second time with no skill for it, or a session asks you what went wrong with the skills. Also on "report this skill", "the skill is wrong", "we need a skill for this".
 ---
 
@@ -50,7 +50,7 @@ would read the same in another project — then it is a `gap`.
    - **Kind** — one from the table
    - **Project** — the repository it happened in
    - **Version** — `git -C "$HOME/.claude/skills/<skill>" rev-parse --short HEAD`, with
-     `review` for a gap: which text of the skill this happened under. Ask the skill's own
+     `mbi-review` for a gap: which text of the skill this happened under. Ask the skill's own
      folder, which answers however the link to this repository is made
    - **What happened** — the event, with its evidence quoted: the owner's correction in
      their own words, or the command and the output it gave. Evidence, not a summary

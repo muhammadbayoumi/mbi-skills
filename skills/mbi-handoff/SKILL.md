@@ -1,6 +1,6 @@
 ---
 name: mbi-handoff
-description: How work goes to a builder agent that runs outside this session (GLM in ZCode today, any coding agent later), and how its pull request is reviewed. Claude writes the task as a GitHub issue the builder can do alone. The issue states one goal, names the files, spells out every case, names the check that proves the work, and says how to deliver it. Claude then reviews the builder's PR, one round after another until it is clean, in comments the builder can act on. Use when the owner asks for a task or an issue for GLM or another builder («اكتب issue لـ GLM», «قسّم الشغل ده لمهام لـ GLM», «جهّز مهمة لـ GLM»), and when the owner asks for a review of a pull request a builder opened («راجع PR رقم كذا»), together with `review`.
+description: How work goes to a builder agent that runs outside this session (GLM in ZCode today, any coding agent later), and how its pull request is reviewed. Claude writes the task as a GitHub issue the builder can do alone. The issue states one goal, names the files, spells out every case, names the check that proves the work, and says how to deliver it. Claude then reviews the builder's PR, one round after another until it is clean, in comments the builder can act on. Use when the owner asks for a task or an issue for GLM or another builder («اكتب issue لـ GLM», «قسّم الشغل ده لمهام لـ GLM», «جهّز مهمة لـ GLM»), and when the owner asks for a review of a pull request a builder opened («راجع PR رقم كذا»), together with `mbi-review`.
 ---
 
 # Handing work to a builder
@@ -22,7 +22,7 @@ In the other way of working, Claude runs the builder itself, inside the session.
 ## 1. Split the work
 
 - **Claude plans, the builder builds.** Settle the plan with the owner first, record
-  their word on it as `record-it` says, and put every open decision to them as choices.
+  their word on it as `mbi-record` says, and put every open decision to them as choices.
   A builder never decides; when it has to, the task was not ready.
 - **One task: one issue, one pull request, one goal.**
 - **Small: about 200 changed lines at most, tests included.** Measured on 2026-12-13: a
@@ -136,7 +136,7 @@ which one.
   changed under it.
 - **The words to use:** «اشتغل على issue <N>» to build, and «صلّح تعليقات PR <N>» to
   answer a review. Not «راجع التعليقات»: a builder that has the owner's skills, as ZCode
-  does once they are imported, also has `review`, so "review" can start a review instead
+  does once they are imported, also has `mbi-review`, so "review" can start a review instead
   of the fixes.
 - **The builder works on GitHub as the owner,** through the owner's `gh` login. Private
   repositories on the free plan have no branch protection, so only the rules in the issue
@@ -147,7 +147,7 @@ which one.
 
 When the owner asks for it («راجع PR <N>»):
 
-1. **Run the `review` gate as it stands:** the record, the green by head SHA, reviewers
+1. **Run the `mbi-review` gate as it stands:** the record, the green by head SHA, reviewers
    by size. The task issue, with the plan the owner approved, is the source the
    requirements dimension judges against. The PR body is the builder's claim. Post each
    reviewer's verdict and brief on the task issue, not on the PR: the builder reads the
@@ -157,7 +157,7 @@ When the owner asks for it («راجع PR <N>»):
    on one's own PR.
    - Each finding goes on its line, and its comment opens with its rank: **must fix** or
      **should fix**. A finding with no line goes in the summary.
-   - An **optional** becomes an issue, as `review` says. The summary links it, and the
+   - An **optional** becomes an issue, as `mbi-review` says. The summary links it, and the
      builder is not asked to fix it in this PR.
    - Each comment asks for the change and the test that proves it, and leaves out how the
      reviewer found it. Measured on 2026-12-13: a summary that said the reviewer had traced
@@ -165,7 +165,7 @@ When the owner asks for it («راجع PR <N>»):
      ran out of turns before it made a single commit.
 3. **The summary opens with the counts and the SHA,** like "must fix 1 · should fix 2 at
    `<sha>`", and ends with the block below.
-4. **Clean is `review`'s: no must fix and no should fix.** The summary then says "Clean
+4. **Clean is `mbi-review`'s: no must fix and no should fix.** The summary then says "Clean
    at `<sha>`". Who merges comes from the project's review profile. Where the profile
    names no one, the owner is told it is ready for their merge, and Claude merges only
    on their word.
@@ -189,7 +189,7 @@ The block that ends a review that is not clean:
 **The next round** reviews what the new commits changed, and each answer. An answer
 closes its finding only with a fix or with a reason that holds. A reason for keeping a
 departure from the owner's words, or from the plan they approved, goes to the owner, never
-accepted for them. As `review` says, re-run only the dimension whose file changed.
+accepted for them. As `mbi-review` says, re-run only the dimension whose file changed.
 
 **Three rounds that end not clean: stop, and put it to the owner.** At that point the
 task was too big or unclear. The cure is a smaller or a clearer task, not a fourth round.
@@ -211,5 +211,5 @@ and create it only once. The comment gives:
 
 **Rounds to clean is the measure.** When it stays above two, the tasks get smaller. A
 **task** or **rule** cause seen a second time is a signal for this skill. Record it with
-`skill-feedback`, so that the template or the delivery block gains the line that would
+`mbi-feedback`, so that the template or the delivery block gains the line that would
 have prevented it.
