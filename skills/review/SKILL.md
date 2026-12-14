@@ -1,6 +1,6 @@
 ---
 name: review
-description: How a change is reviewed, and the gate it passes before it merges. Use before merging any code, tests or workflow change, and whenever a review is asked for by name or by description ("review this", "what is wrong with this PR", "is this ready").
+description: How a change is reviewed, and the gate it passes before it merges. Use before merging any code, tests or workflow change, and whenever a review is asked for by name or by description ("review this", "what is wrong with this PR", "is this ready", «مراجعة», «مراجعة نقدية لكل pr»).
 ---
 
 # Review
@@ -89,14 +89,15 @@ One dimension at a time, stopping after each for their word. Per issue:
 2. **Reviewers after the green, never before it, and only as many as the change earns**
    — see *What a pass may spend*. Each covers one dimension over the same diff. A panel
    launched at a head whose CI then goes red bought nothing.
-3. **An adversary attacks what they returned.** It opens every cited `file:line`, kills
-   what the line does not support, demands a demonstration for every must fix, and then
+3. **An adversary attacks what they returned** — at 601–1000 changed lines, the one size
+   the table in *What a pass may spend* gives adversaries. It opens every cited `file:line`,
+   kills what the line does not support, demands a demonstration for every must fix, and then
    reads the change cold to find what every reviewer walked past. It records **every kill
    with its reason** — its own success metric is killing findings, so the kill list is
-   the only record of its false negatives. A finding that something is unused, dead or has
-   no caller is believed only after a search of the whole tree — every surface the
-   profile names, the authored sources and their generated copies, and the later
-   branches of a stack — because a reviewer reads the files around the diff, and the
+   the only record of its false negatives. **At every size**, a finding that something is
+   unused, dead or has no caller is believed only after a search of the whole tree — every
+   surface the profile names, the authored sources and their generated copies, and the
+   later branches of a stack — because a reviewer reads the files around the diff, and the
    caller is often on another surface.
 4. **Fix what survives, push, review again.** On a branch that is not yours, what the
    pass finds goes back to its author; the merging session pushes no behaviour change it
@@ -112,6 +113,12 @@ One dimension at a time, stopping after each for their word. Per issue:
    ran on a head behind the trunk ("N of N required status checks are expected"); where
    no such rule exists, this step is the only check. The profile names what else a
    stale head fails.
+7. **After the merge, read the session's own size before taking the next PR.** The next
+   one is merged here only if it needs what this conversation holds — the parts of one
+   stack do — and never above about 200k: there the session hands over, as `record-it`
+   sets out under *The session's own size*, and the next merge starts fresh. Counted on
+   2026-12-13: one session that merged PR after PR ran 3,061 turns, its context reached
+   966k, and it spent 1.33 billion tokens.
 
 Rules that decide the outcome:
 
@@ -125,6 +132,13 @@ Rules that decide the outcome:
 - **A finding advances only with a demonstration**: a failing test, a quoted line whose
   own text shows the defect, or a counted query. Undemonstrated, it drops one rank and is
   filed.
+- **Wait for a check without polling it.** Each look is a turn, and each turn reads the
+  whole context again: counted on 2026-12-13, sessions had run 1,739 `sleep`s, 78 of them
+  in one merging session. Where the app watches the PR and wakes the session, let it;
+  otherwise run one bounded wait in the background — `timeout 3600 gh pr checks <n>
+  --watch` (Git Bash) — and let its exit wake the session. The wait only wakes it: the
+  green is still read by head SHA, as step 1 says. Above about 200k a session waits on
+  nothing, and hands over first (step 7).
 - **Review a part of a stack where it will run.** A part that nothing loads yet — a
   renderer, a stylesheet, a module the next part wires in — passes every test at its own
   head, because no test reaches it. Its reviewers also run their probes against the top
@@ -183,6 +197,14 @@ names the check — and a symbol the change itself added. The first catches a mi
 import and never a misdirected edit, so it takes both. Seconds, and no tokens — and it is
 the whole distance between a pass and eight green mutations that measured nothing.
 
+**Then it reads what the owner's plan has left**, with the session's own usage tool where
+it has one. **At 75% of the 5-hour window or of the weekly one, no agent or workflow
+starts.** That level is the owner's, set on 2026-12-10, after they had stopped fan-outs for
+it four times in three sessions. The merging session then does what it can without agents:
+the record, the twin search, the green and its own read. The report names each dimension
+that waits and the reset it waits for, and the owner's word starts them sooner. A session
+with no usage tool says so in the report.
+
 **How many, from the lines changed outside the tests and fixtures:**
 
 | changed | reviewers |
@@ -204,12 +226,58 @@ for every pass.
 **No agent without a falsifiable question and a demonstration it must run.** "Review this"
 is not a question, and what comes back from one cannot be ranked.
 
+**Each brief is written to a file before its agent starts, and posted with that agent's
+verdict.** A brief that lives only in the call that launched it is lost when the session's
+context is summarised; five were lost that way on 2026-12-09. Once a brief is lost, the
+re-run after a fix, the adversary, and a session that takes the gate over can only guess
+what the first pass was asked. A re-run resumes the same agent where it can, and otherwise starts from
+the same brief, never from a summary of it. Private paths are cut from a brief before it
+is posted.
+
+**Each agent starts from its brief, never from a copy of this conversation.** A forked
+agent carries the session's whole context into every turn of its own, and it reads the
+change through the orchestrator's account of it — the view a review exists to get away
+from. The brief file already holds what the agent needs.
+
+**The model follows the question, never the budget.** The owner set this on 2026-12-14,
+asking for criteria rather than one cheaper model for every reviewer:
+- **Opus 5.5, the model the owner chose for judgment on 2026-12-14,** for every
+  dimension, and for the adversaries and the cold read where the table and the profile
+  call for them. Each of them judges, and a miss there is the one the gate exists to catch.
+- **A cheaper one (Sonnet)** only for an agent whose whole task is to run what its brief
+  lists — a set of mutants, a count, a search — and to report the output as it came,
+  which the orchestrator checks for itself before believing it. The table counts it like
+  any other agent.
+- A cheaper pass that comes back failed, unsure, or with a finding it cannot demonstrate
+  is run again on Opus 5.5, not argued with.
+- Each verdict comment names the model it came from, so that a later sweep can count
+  what the cheaper one missed.
+
 **Every reviewer is given a time budget — about an hour — and told to report what it has
 when it is spent.** A mutation pass has no natural end and will run for hours; one that
 overruns is asked to report its results so far, never restarted, and its unrun mutations
 are listed in its verdict.
 
+**No mutation raises a window on the owner's screen.** A mutant of UI code whose failure
+opens a modal dialog, such as WinForms' unhandled-exception box, holds the test until a
+person answers it. On the owner's desktop it also interrupts them: one pass on 2026-12-06
+put eight such dialogs there. Run these mutants on a desktop of their own, with a kill
+timeout, the way the profile describes. Where the profile describes none, list each one
+as not run, with the reason.
+
+**A picture only for what neither the code nor the accessibility tree can say.**
+`design-the-experience` sets the rule out in full, and it binds a reviewer as it binds a
+designer: name the question before the picture, read strings, controls and states from
+the code and the tree, and take no picture of what a test or a query answers. Every
+picture stays in the context and is read again on every later turn; counted on
+2026-12-13, one review dry run held over 500.
+
 **After a fix, re-run the dimension whose file changed**, not the panel.
+In the rules files named at the end of this section, **a fix of 50 changed lines or fewer is
+read by the merging session itself**, which says so in a comment on the PR, and no agent
+runs again; above 50, the cold read runs again only when the fix changes what a rule tells
+a session to do, not only its words. The owner set this on 2026-12-14, «أيوه، بعد #67»:
+on #67, the re-runs after fixes of 2 to 58 lines spent more tokens than the two first passes.
 
 **Eight agents is the ceiling for one PR.** Needing more is evidence the change is too big
 to review — the same answer the line-count rule already gives. At 601–1000 lines it leaves
