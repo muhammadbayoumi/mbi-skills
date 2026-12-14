@@ -93,8 +93,8 @@ def type_into_the_template(folder: pathlib.Path, typed: str) -> None:
 
 def a_model(folder: pathlib.Path, files: dict[str, str]) -> pathlib.Path:
     """A model of one or more files, in a folder of its own; the first file is the model."""
-    folder.mkdir(parents=True)
     for name, text in files.items():
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
         (folder / name).write_text(text, encoding="utf-8", newline="\n")
     return folder / next(iter(files))
 
@@ -123,16 +123,29 @@ def test_the_skeleton_builds_from_a_tiny_sample_model(page: pathlib.Path):
     assert re.findall(r'<article class="option( recommended)?" id="option-(\w)"', html) == [
         (" recommended", "A"), ("", "B"), ("", "C")]
     assert html.count('class="badge"') == 1 and html.count('class="why"') == 1
-    assert '<p class="why">As much steel as C' in html
+    assert ('<p class="why">As much steel as C, with a wider gap, at the cover the model '
+            "already holds. The session's own recommendation: no source settles it.</p>") in html
     labels = [option["label"] for option in asked["options"]]
-    assert [label[0] for label in labels] == ["A", "B", "C"], labels
-    assert labels[0].endswith("(Recommended)") and not any("Recommended" in x for x in labels[1:])
+    assert labels == ["A · 3 Ø20 (Recommended)", "B · 4 Ø16", "C · 3 Ø20 under a deeper cover"]
     reason, own = "As much steel as C, with a wider gap", "The session's own recommendation"
     descriptions = [option["description"] for option in asked["options"]]
     assert reason in descriptions[0] and own in descriptions[0], descriptions[0]
     assert not any(reason in d or own in d for d in descriptions[1:]), descriptions
     # Option C was drawn from the model patched in memory; the model's file is as it was.
     assert SAMPLE.read_bytes() == before
+
+
+def test_a_cited_source_stands_where_the_session_s_own_mark_would(page: pathlib.Path):
+    rewrite(page / "build.py", 'option("A", recommended=True,',
+            'option("A", recommended=True, source="EN 1992-1-1, 8.2",')
+    run, out = build(page)
+    assert run.returncode == 0, run.stderr
+    html = out.read_text(encoding="utf-8")
+    first = json.loads(run.stdout)["options"][0]["description"]
+    assert "at the cover the model already holds. <cite>EN 1992-1-1, 8.2</cite></p>" in html
+    assert "at the cover the model already holds. EN 1992-1-1, 8.2 Section A" in first, first
+    own = "The session's own recommendation"
+    assert own not in html and own not in first
 
 
 def test_a_number_that_does_not_match_the_model_fails_the_build(page: pathlib.Path):
@@ -171,28 +184,61 @@ def test_an_option_built_from_another_option_s_numbers_fails_the_build(page: pat
     assert not out.exists()
 
 
-def test_a_rebuild_that_fails_leaves_no_page(page: pathlib.Path):
+@pytest.mark.parametrize("fails, why", [
+    ("in the check", "'70' stands on the page with nothing tying it to the model"),
+    # Once the owner has chosen C, the model holds 50 mm and C's patch matches nothing.
+    ("at the patch", "the patch 'COVER_MM = 40' matches 0 whole lines in the model, not one"),
+])
+def test_a_rebuild_that_fails_leaves_no_page(page: pathlib.Path, tmp_path: pathlib.Path,
+                                             fails, why):
     """The layout pass and the publish read the page at --out; an old page left there
     would go out as if it were the new one."""
-    run, out = build(page)
+    model = tmp_path / "beam_model.py"
+    shutil.copyfile(SAMPLE, model)
+    run, out = build(page, model=model)
     assert run.returncode == 0 and out.exists(), run.stderr
-    type_into_the_template(page, "<p>A clear gap of 70 mm.</p>")
-    run, out = build(page)
+    if fails == "in the check":
+        type_into_the_template(page, "<p>A clear gap of 70 mm.</p>")
+    else:
+        rewrite(model, "COVER_MM = 40", "COVER_MM = 50")
+    run, out = build(page, model=model)
     assert run.returncode == 1, run.stdout
+    assert why in run.stderr
     assert not out.exists()
 
 
-@pytest.mark.parametrize("target", ["the model", "page.html", "overlap.js", "build.py"])
+@pytest.mark.parametrize("target, why", [
+    ("the model", "is not an .html page"),
+    ("overlap.js", "is not an .html page"),
+    ("build.py", "is not an .html page"),
+    ("page.html", "is the model or one of the builder's own files"),
+    ("sub/../page.html", "is the model or one of the builder's own files"),
+])
 def test_the_page_is_never_written_over_the_model_or_the_builder(page: pathlib.Path,
-                                                                tmp_path: pathlib.Path, target):
+                                                                tmp_path: pathlib.Path,
+                                                                target, why):
     model = tmp_path / "beam_model.py"
     shutil.copyfile(SAMPLE, model)
+    (page / "sub").mkdir()
     out = model if target == "the model" else page / target
     before = out.read_bytes()
     run, _ = build(page, model=model, out=out)
     assert run.returncode == 1, run.stdout
-    assert "is the model or one of the builder's own files" in run.stderr
+    assert f"no page written: --out {out} {why}" in run.stderr
     assert out.read_bytes() == before
+
+
+def test_a_model_and_a_page_given_the_wrong_way_round_leave_the_model_in_place(
+        page: pathlib.Path, tmp_path: pathlib.Path):
+    model = tmp_path / "beam_model.py"
+    shutil.copyfile(SAMPLE, model)
+    run, old_page = build(page, model=model)
+    assert run.returncode == 0, run.stderr
+    before = model.read_bytes()
+    run, _ = build(page, model=old_page, out=model)
+    assert run.returncode == 1, run.stdout
+    assert "is not an .html page" in run.stderr
+    assert model.read_bytes() == before
 
 
 def test_a_warning_the_model_gives_reaches_the_page(page: pathlib.Path, tmp_path: pathlib.Path):
@@ -243,33 +289,59 @@ def test_the_layout_check_marks_and_reports_what_overlaps(page: pathlib.Path):
     assert re.search(r"^all \d+ cases hold$", run.stdout, re.M), run.stdout
 
 
-# ---- the patched model -------------------------------------------------------------------
+# ---- the model, one process an option ---------------------------------------------------
 
 AREA = "def area_mm2(bars, bar_mm):\n    return bars * math.pi * bar_mm ** 2 / 4\n"
 GAP = ("def clear_gap_mm(width_mm, bars, bar_mm):\n"
        "    inside = width_mm - 2 * ({cover} + {link})\n"
        "    return (inside - bars * bar_mm) / (bars - 1)\n")
-TWO_FILE_MODELS = {
+MODEL_SHAPES = {
     # A helper beside the model reads the model's constants back from it.
     "a helper reads the model back": {
         "beam_model.py": "import math\nCOVER_MM = 40\nLINK_MM = 10\nfrom beam_geometry import clear_gap_mm\n" + AREA,
         "beam_geometry.py": "import beam_model as m\n\n" + GAP.format(cover="m.COVER_MM", link="m.LINK_MM"),
     },
-    # The model sets a shared module, and the helpers read it there.
+    # The same helper imports the model only when it is called.
+    "a helper imports the model when it is called": {
+        "beam_model.py": "import math\nCOVER_MM = 40\nLINK_MM = 10\nfrom beam_geometry import clear_gap_mm\n" + AREA,
+        "beam_geometry.py": GAP.format(cover="m.COVER_MM", link="m.LINK_MM").replace(
+            ":\n", ":\n    import beam_model as m\n", 1),
+    },
+    # The helper is a package of its own.
+    "the helper is a package": {
+        "beam_model.py": "import math\nCOVER_MM = 40\nLINK_MM = 10\nfrom beam_geometry import clear_gap_mm\n" + AREA,
+        "beam_geometry/__init__.py": "import beam_model as m\n\n" + GAP.format(cover="m.COVER_MM", link="m.LINK_MM"),
+    },
+    # The helpers sit in a folder with no __init__.py, a namespace package.
+    "the helpers are a namespace package": {
+        "beam_model.py": ("import math\nimport beam_helpers.geometry\nCOVER_MM = 40\nLINK_MM = 10\n\n"
+                          "def clear_gap_mm(width_mm, bars, bar_mm):\n"
+                          "    return beam_helpers.geometry.clear_gap_mm(width_mm, bars, bar_mm)\n\n" + AREA),
+        "beam_helpers/geometry.py": "import beam_model as m\n\n" + GAP.format(cover="m.COVER_MM", link="m.LINK_MM"),
+    },
+    # The model sets a module it shares with its helpers.
     "the model sets a shared module": {
         "beam_model.py": ("import math\nimport beam_rules\nCOVER_MM = 40\nbeam_rules.COVER_MM = COVER_MM\n"
                           "LINK_MM = beam_rules.LINK_MM\nclear_gap_mm = beam_rules.clear_gap_mm\n" + AREA),
         "beam_rules.py": "COVER_MM = 35\nLINK_MM = 10\n\n" + GAP.format(cover="COVER_MM", link="LINK_MM"),
     },
+    # The model sets rules that sit one folder up, on a path it adds itself.
+    "the model sets rules one folder up": {
+        "app/beam_model.py": ("import math\nimport pathlib\nimport sys\n"
+                              "sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))\n"
+                              "import beam_rules\nCOVER_MM = 40\nbeam_rules.COVER_MM = COVER_MM\n"
+                              "LINK_MM = beam_rules.LINK_MM\nclear_gap_mm = beam_rules.clear_gap_mm\n" + AREA),
+        "beam_rules.py": "COVER_MM = 35\nLINK_MM = 10\n\n" + GAP.format(cover="COVER_MM", link="LINK_MM"),
+    },
 }
 
 
-@pytest.mark.parametrize("kind", TWO_FILE_MODELS)
+@pytest.mark.parametrize("shape", MODEL_SHAPES)
 def test_a_patched_option_is_computed_apart_from_today_s_model(page: pathlib.Path,
-                                                              tmp_path: pathlib.Path, kind):
+                                                              tmp_path: pathlib.Path, shape):
     """Option C patches the cover to 50 mm. Its gap is the model's at 50 mm, and A's and
-    B's stay the model's at 40 mm, whichever file of the model holds the rule."""
-    model = a_model(tmp_path / "model", TWO_FILE_MODELS[kind])
+    B's stay the model's at 40 mm, whatever the shape of the model."""
+    model = a_model(tmp_path / "model", MODEL_SHAPES[shape])
     run, out = build(page, model=model)
     assert run.returncode == 0, run.stderr
     html = out.read_text(encoding="utf-8")
@@ -281,12 +353,13 @@ def test_a_patched_option_is_computed_apart_from_today_s_model(page: pathlib.Pat
 @pytest.mark.parametrize("model_text, count", [
     ("COVER_MM = 45\n", 0),
     ("MIN_COVER_MM = 40\nCOVER_MM = 45\n", 0),              # only inside another name
+    ("COVER_MM = 400\n", 0),                                 # only at the start of a line
     ("if True:\n    COVER_MM = 40\nelse:\n    COVER_MM = 40\n", 2),
 ])
 def test_a_patch_must_match_one_whole_line(builder, tmp_path: pathlib.Path, model_text, count):
     model = a_model(tmp_path / "model", {"beam_model.py": model_text})
     with pytest.raises(builder.BuildError) as refused:
-        builder.patched(model, [("COVER_MM = 40", "COVER_MM = 50")])
+        builder.load(model, [("COVER_MM = 40", "COVER_MM = 50")])
     assert f"the patch 'COVER_MM = 40' matches {count} whole lines in the model, not one" in str(refused.value)
 
 
@@ -294,32 +367,75 @@ def test_a_patch_changes_its_own_line_and_no_other_name(builder, tmp_path: pathl
     model = a_model(tmp_path / "model", {
         "beam_model.py": "MIN_COVER_MM = 40\nif True:\n    COVER_MM = 40   \nLINK_MM = 10\n"})
     before = model.read_bytes()
-    variant = builder.patched(model, [("COVER_MM = 40", "COVER_MM = 50")])
+    variant = builder.load(model, [("COVER_MM = 40", "COVER_MM = 50")])
     assert (variant.COVER_MM, variant.MIN_COVER_MM, variant.LINK_MM) == (50, 40, 10)
     assert model.read_bytes() == before
 
 
-def test_a_patch_imports_the_model_s_neighbours_afresh_and_no_library(builder,
-                                                                      tmp_path: pathlib.Path,
-                                                                      monkeypatch):
-    """A neighbour of the model is imported again for the variant. A library installed
-    under the model's folder, as a virtual environment is, is not: some cannot be imported
-    twice in one process."""
-    files = dict(TWO_FILE_MODELS["a helper reads the model back"])
-    files["beam_model.py"] = "import beam_library\n" + files["beam_model.py"]
-    model = a_model(tmp_path / "model", files)
-    library = tmp_path / "model" / ".venv" / "site-packages"
-    library.mkdir(parents=True)
-    (library / "beam_library.py").write_text("LOADED = object()\n", encoding="utf-8")
-    monkeypatch.syspath_prepend(str(library))
-    today = builder.load(model)
-    variant = builder.patched(model, [("COVER_MM = 40", "COVER_MM = 50")])
-    assert variant.beam_library is today.beam_library
-    assert variant.clear_gap_mm is not today.clear_gap_mm
-    deeper, model = sample(cover=50), sample()
-    assert (variant.clear_gap_mm(300, 3, 20), today.clear_gap_mm(300, 3, 20)) == (
-        deeper.clear_gap_mm(300, 3, 20), model.clear_gap_mm(300, 3, 20))
-    assert sys.modules["beam_model"] is today
+def test_a_patch_that_matches_nothing_fails_the_build(page: pathlib.Path):
+    """The refusal comes from the option's own process, and reaches the session."""
+    rewrite(page / "build.py", 'deeper = [("COVER_MM = 40", "COVER_MM = 50")]',
+            'deeper = [("COVER_MM = 45", "COVER_MM = 50")]')
+    run, out = build(page)
+    assert run.returncode == 1, run.stdout
+    assert "no page written: measure(300.0, 3, 20) on the model as patched failed" in run.stderr
+    assert "the patch 'COVER_MM = 45' matches 0 whole lines in the model, not one" in run.stderr
+    assert not out.exists()
+
+
+def test_a_model_that_fails_for_one_option_fails_the_build(page: pathlib.Path,
+                                                           tmp_path: pathlib.Path):
+    text = SAMPLE.read_text(encoding="utf-8")
+    old = "    inside = width_mm - 2 * (COVER_MM + LINK_MM)\n"
+    assert text.count(old) == 1
+    text = text.replace(old, old + "    if bars == 4:\n        raise ValueError(\"four bars do not fit\")\n")
+    run, out = build(page, model=a_model(tmp_path / "fails", {"beam_model.py": text}))
+    assert run.returncode == 1, run.stdout
+    assert "no page written: measure(300.0, 4, 16) on the model failed" in run.stderr
+    assert "ValueError: four bars do not fit" in run.stderr
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("prints", [
+    "print('loading the beam model')\n",
+    "import os\nos.write(1, b'loading the beam model\\n')\n",     # as a library in C does
+])
+def test_what_the_model_prints_stays_out_of_the_question(page: pathlib.Path,
+                                                         tmp_path: pathlib.Path, prints):
+    """A model that prints must not spoil an option's numbers, nor the question the build
+    prints; what it printed is not lost either."""
+    text = prints + SAMPLE.read_text(encoding="utf-8")
+    run, out = build(page, model=a_model(tmp_path / "prints", {"beam_model.py": text}))
+    assert run.returncode == 0, run.stderr
+    assert "loading the beam model" not in run.stdout
+    assert "loading the beam model" in run.stderr
+    assert [o["label"][0] for o in json.loads(run.stdout)["options"]] == ["A", "B", "C"]
+
+
+def test_a_model_that_ends_its_process_early_fails_the_build(page: pathlib.Path,
+                                                             tmp_path: pathlib.Path):
+    text = "import sys\nsys.exit(0)\n" + SAMPLE.read_text(encoding="utf-8")
+    run, out = build(page, model=a_model(tmp_path / "exits", {"beam_model.py": text}))
+    assert run.returncode == 1, run.stdout
+    assert "no page written: measure(300.0, 3, 20) on the model ended without its numbers" in run.stderr
+    assert not out.exists()
+
+
+def test_a_measure_that_returns_no_names_fails_the_build(page: pathlib.Path):
+    rewrite(page / "build.py", 'return {"cover": m.COVER_MM, "link": m.LINK_MM,',
+            'return ("cover", m.COVER_MM), {"link": m.LINK_MM,')
+    run, out = build(page)
+    assert run.returncode == 1, run.stdout
+    assert "not a dict of names and numbers" in run.stderr
+    assert not out.exists()
+
+
+def test_a_measure_its_process_cannot_find_is_refused(builder):
+    """The option's process finds `measure` by its name at the top of build.py; a function
+    made inside `question` would not be there."""
+    with pytest.raises(builder.BuildError) as refused:
+        builder.computed(SAMPLE, [], lambda m: {"cover": m.COVER_MM})
+    assert "is not defined at the top of build.py" in str(refused.value)
 
 
 # ---- the options -------------------------------------------------------------------------
@@ -349,7 +465,10 @@ REFUSED = {
         lambda o: setattr(o[0], "reason", "<b> </b>"), "the recommended option carries its reason"),
     "an outcome with no number from the model": (
         lambda o: setattr(o[1], "outcome", "45 mm"),
-        "option B does not say with a number what the output becomes"),
+        "option B does not say with a number of its own"),
+    "an outcome keyed another way": (
+        lambda o: setattr(o[1], "outcome", '<span data-key="B_gap">45</span> mm'),
+        "option B does not say with a number of its own, a key named B.<name>"),
     "another option's number in a title": (
         lambda o: setattr(o[2], "title", '<span data-key="A.bars">3</span> bars'),
         "option C shows A.bars, which is option A's"),

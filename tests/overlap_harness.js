@@ -108,6 +108,31 @@ when("a label past its drawing's edge is marked and reported", async () => {
   assert(report.includes('option B: "40" runs past the edge of the drawing'), JSON.stringify(report));
 });
 
+when("a label past the right, the top or the bottom edge is marked and reported", async () => {
+  for (const [side, where] of [["right", box(290, 50, 30, 12)], ["top", box(130, -6, 30, 12)],
+                               ["bottom", box(130, 195, 30, 12)]]) {
+    const out = label("40", where);
+    const page = load([drawing("option B", sheet(), [out])]);
+    const report = page.context.checkLayout();
+    assert(out.classList.contains("overlap"), `the label past the ${side} edge is not marked`);
+    assert(report.includes('option B: "40" runs past the edge of the drawing'), side + ": " + JSON.stringify(report));
+  }
+});
+
+when("two labels in one column, apart, read clean", async () => {
+  // The skeleton's width and bars labels share a centre line, one above the beam and one below.
+  const page = load([drawing("option A", sheet(), [label("300", box(130, 2, 30, 12)), label("3", box(130, 170, 30, 12))])]);
+  const report = page.context.checkLayout();
+  assert(report === "layout: clean, nothing overlaps in 1 drawing", JSON.stringify(report));
+});
+
+when("two labels that overlap by 3 px each way are reported", async () => {
+  const a = label("70", box(60, 120, 20, 12)), b = label("300", box(77, 129, 30, 12));
+  const page = load([drawing("option A", sheet(), [a, b])]);
+  const report = page.context.checkLayout();
+  assert(report.includes('option A: "70" overlaps "300"'), JSON.stringify(report));
+});
+
 when("each drawing is checked on its own, and the report counts them", async () => {
   // The same box in two drawings is two labels in two places, not an overlap.
   const page = load([drawing("option A", sheet(), [label("70", box(60, 120, 20, 12))]),

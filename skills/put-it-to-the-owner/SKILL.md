@@ -49,18 +49,23 @@ Whatever the kind:
 An engineering choice, a layout, or anything with dimensions gets a drawn page before the
 question is asked, and so does any choice the owner says they cannot follow. Each option
 is drawn side by side, in the drawing kinds and the style the profile names: for
-reinforcement, an elevation, sections and a bar schedule; for a UI, windows to scale.
+reinforcement, an elevation, sections and a bar schedule; for a UI, windows to scale. A
+choice that its own skill draws, a departure's side-by-side comparison or a name or an
+icon in place, is drawn and checked as that skill says; the page and the builder below
+are for the rest.
 
-- **Built from the project's own model, never from typed numbers.** The builder imports
+- **Built from the project's own model; only its inputs are typed.** The builder imports
   the model the way the profile says. What the question is about and what each option
   sets, such as the beam and the bars, are given to the model by name. Every number that
-  follows from them comes from the model. For an option the model does not hold yet, the
-  builder patches the model in memory; the model's file does not change before the owner
-  has chosen.
+  follows from them is put from what the model returns, never typed. For an option the
+  model does not hold yet, the builder patches the model in memory; the model's file does
+  not change before the owner has chosen.
 - **Checked by its builder.** The builder asserts every number the page shows against
-  the model. It writes no page while a number differs from the model, while a number
-  stands on the page with nothing tying it to the model, or while a warning the model
-  gave is missing from the page.
+  the values it put: the model's, and the inputs. It writes no page while a number
+  differs from its value, while a number stands on the page with nothing tying it to a
+  value, or while a warning the model gave is missing from the page. It cannot tell a
+  value typed in place of the model's from an input; the rule above is the session's to
+  keep.
 - **Checked for layout by script, not by looking at screenshots.** When the page loads,
   a bounding-box pass runs over every drawing. It marks each label that overlaps another
   or runs past the edge of its drawing, and reports them as text. The session reads that
