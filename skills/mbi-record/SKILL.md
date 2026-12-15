@@ -161,6 +161,14 @@ desktop app, less on extra usage — hands over before it goes on:** the first t
 the cache lapses writes the whole context again, which costs many times what reading it
 does.
 
+**A session hands over before a compaction, never through one.** The handover at about
+200k comes at the next stopping point (a step ended, a push, a posted review), so the
+context never fills to a compaction. A compaction costs a full pass over the context, keeps
+a summary the session did not choose, and the session then reads again what it lost; a
+handover keeps every decision in the record. Only a hard piece the list above keeps here
+goes on toward one, with the record current. Measured on 2026-12-14 (#132): 37 compactions
+in one day, and a call above 250k cost 2.5 times one at 100k.
+
 **A file is read for the part the task needs:** search it, or read a range. A large file
 is read whole only when it is itself the subject — the document being compared or
 reviewed. Counted on 2026-12-13, one session reached 251k in 16 turns and another 532k in
