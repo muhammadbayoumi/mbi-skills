@@ -373,7 +373,6 @@ def retry(status):
     return {"type": "system", "subtype": "api_retry", "error_status": status, "error": "x"}
 
 
-# What the result says when every retry of a 429 failed. The [1308] time is in Z.ai's own zone.
 QUOTA = ("API Error: Request rejected (429) · [1308][Usage limit reached for 5 hour. "
          "Your limit will reset at 2026-12-15 19:07:56][x]")
 WRONG_KIND = ("API Error: Request rejected (429) · [1113]"
@@ -420,8 +419,6 @@ def test_a_refused_key_stops_the_run_at_once(tmp_path):
 
 
 def test_a_rate_limit_is_retried_and_the_run_goes_on(tmp_path):
-    """Claude Code retries a 429 by itself: measured on 2026-12-13, ten retries took about 210
-    seconds (#96). The launcher stopped at the first one, before the builder's first reply."""
     (_, result, problem, code), _ = fake(tmp_path, INIT, retry(429), SPOKE, RESULT)
     assert (code, problem, result["num_turns"]) == (0, None, 1)
     (_, result, problem, code), _ = fake(tmp_path, INIT, SPOKE, retry(429), SPOKE, RESULT)
@@ -429,24 +426,17 @@ def test_a_rate_limit_is_retried_and_the_run_goes_on(tmp_path):
 
 
 def test_a_429_on_every_retry_with_1113_is_the_wrong_kind_of_key(tmp_path):
-    """Measured on 2026-12-13 (#96): a key from the Standard tab answered 429, code 1113, to
-    every call."""
     (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), *refused(WRONG_KIND))
     assert code == 8 and "not a Coding Plan key" in problem and "[1113]" in problem
 
 
 def test_a_429_on_every_retry_without_1113_is_too_many_builds_or_the_quota(tmp_path):
-    """The plan answers 429 when too many builds run at once: on 2026-12-14 a fifth build was
-    stopped that way after five seconds, while its key and its quota were both fine (#96)."""
     (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), *refused(BUSY))
     assert code == 8 and "too many builds at once" in problem and "[1302]" in problem
     assert "Coding Plan key" not in problem
 
 
 def test_a_429_on_every_retry_with_1308_is_the_quota_until_its_reset_in_utc(tmp_path):
-    """Measured on 2026-12-15 (PR #153), after ten api_retry lines that each said only 429
-    rate_limit: the [1308] is in the result's text only. Z.ai writes the time in its own zone,
-    UTC+8 (#143)."""
     (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), *refused(QUOTA))
     assert code == 8 and "5-hour quota is used up, until 2026-12-15 11:07:56 UTC" in problem
     assert "[1308]" in problem and "too many builds" not in problem
@@ -466,8 +456,6 @@ def test_a_1308_without_its_time_is_still_the_quota(tmp_path):
 
 
 def test_an_api_error_message_is_not_the_builder_speaking(tmp_path):
-    """Measured on 2026-12-13 (#96): Claude Code's report of the request that failed is an
-    assistant line with is_api_error_message true. It is not the builder speaking."""
     (_, _, problem, code), _ = fake(tmp_path, INIT, SPOKE, retry(429), *refused(WRONG_KIND))
     assert code == 8
 

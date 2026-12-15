@@ -649,8 +649,6 @@ def test_a_dry_run_exits_0_only_when_every_check_passed(world, monkeypatch):
 
 
 def test_the_dry_run_waits_out_claude_code_s_retries(world, monkeypatch):
-    """Measured on 2026-12-13: Claude Code's ten retries of a 429 took about 210 seconds before
-    the error result came (#96). The dry run's time limit was 180 seconds, inside them."""
     limits = []
 
     def probe(cmd, cwd, env, prompt, log, timeout_s, expect, secret):
