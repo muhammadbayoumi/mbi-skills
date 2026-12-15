@@ -169,6 +169,28 @@ handover keeps every decision in the record. Only a hard piece the list above ke
 goes on toward one, with the record current. Measured on 2026-12-14 (#132): 37 compactions
 in one day, and a call above 250k cost 2.5 times one at 100k.
 
+**One live session owns an issue.** The owner set this on 2026-12-14
+(muhammadbayoumi/mbi-skills#142): «جلسة حية واحدة لكل issue (مُوصى به)».
+- **Taking an issue:** the session writes on it `Owner: <session title> (local_…)`. Before
+  it starts, it reads the issue's latest `Owner:` line; where another live session owns
+  the issue, it asks the owner's coordinating session instead of starting.
+- **Handing an issue on**, to a successor or a child: the session first writes the new
+  owner on the issue, then stops acting on it. Once the new session confirms it has
+  started, the old one detaches it with `detach_session`, or is archived, so that the new
+  session's reports no longer wake it.
+- **Reports** go to the issue and, for anything between sessions, to the coordinating
+  session, never to the session that handed the work on. Each report wakes the session it
+  reaches at its whole context: counted on 2026-12-14, 259 wake-ups and 139 turns started
+  by messages cost about 10% of the day's spend.
+- **Files** stay as `mbi-handoff` says: a file is in one open task at a time.
+
+**Right after it merges a pull request in the skills repository, the merging session pulls
+the clone the skills are served from:** `git -C <that clone> pull --ff-only`. `~/.claude/skills`
+is a junction into that clone's `skills` folder, so the pull is what brings the merge to
+every session. If the pull is refused, for local changes or anything else, the session
+changes nothing and tells the owner; no session edits that clone in any other way. The
+owner's answer on muhammadbayoumi/mbi-skills#141, 2026-12-14: «أيوه، pull بعد الـ merge».
+
 **A file is read for the part the task needs:** search it, or read a range. A large file
 is read whole only when it is itself the subject — the document being compared or
 reviewed. Counted on 2026-12-13, one session reached 251k in 16 turns and another 532k in
