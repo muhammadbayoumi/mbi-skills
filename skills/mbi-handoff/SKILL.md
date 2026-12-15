@@ -194,7 +194,8 @@ The block that ends a review that is not clean:
 **The next round** reviews what the new commits changed, and each answer. An answer
 closes its finding only with a fix or with a reason that holds. A reason for keeping a
 departure from the owner's words, or from the plan they approved, goes to the owner, never
-accepted for them. As `mbi-review` says, re-run only the dimension whose file changed.
+accepted for them. As `mbi-review` says, only the dimensions whose findings the round
+answers review it again, and only on the new commits.
 
 **Three rounds that end not clean: stop, and put it to the owner.** At that point the
 task was too big or unclear. The cure is a smaller or a clearer task, not a fourth round.
