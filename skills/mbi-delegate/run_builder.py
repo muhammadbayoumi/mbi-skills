@@ -26,7 +26,7 @@ have been opened by --gh-user.
 Exit codes: 0 done; 1 or 2 set-up, a failed dry run, or GitHub refused a push, a post or the
 pull request; 3 the builder asked questions; 4 out of scope, or it rewrote commits already
 there; 5 the check fails or runs past its time; 6 the builder failed, timed out or committed
-nothing; 7 isolation check failed; 8 the model's server refused the key, the plan or the quota.
+nothing; 7 isolation check failed; 8 the model's server refused the key, or refused every retry of a 429.
 """
 from __future__ import annotations
 
@@ -39,6 +39,7 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 MARK = "<!-- builder-launcher -->"
@@ -67,6 +68,10 @@ KEEP = {
 
 # Never pushed, even when a task names it: the rules the builder works under.
 PROTECTED = (".github/", ".claude/", "AGENTS.md", "CLAUDE.md")
+
+# The dry run's one request may wait out every one of Claude Code's retries of a 429:
+# measured on 2026-12-13, they took about 210 seconds before the error result came (#96).
+PROBE_TIMEOUT_S = 300
 
 # The builder's notes, in its worktree and never committed: its questions, the pull
 # request it built, and its answers to a review.
@@ -420,12 +425,26 @@ def run_check(command: str, cwd: Path, env: dict, out: Path, timeout_s: int) -> 
             return None
 
 
+# Z.ai writes the time its 5-hour quota comes back in its own zone, UTC+8 (#143).
+ZAI_TZ = timezone(timedelta(hours=8))
+
+
+def quota_reset(text: str) -> float | None:
+    """When a [1308] answer says the plan's 5-hour quota comes back, as a Unix time, or None."""
+    m = re.search(r"\[1308\].*?reset at (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", text)
+    if not m:
+        return None
+    return datetime.strptime(m[1], "%Y-%m-%d %H:%M:%S").replace(tzinfo=ZAI_TZ).timestamp()
+
+
 def run_builder(cmd: list[str], cwd: Path, env: dict, prompt: str, log: Path, timeout_s: int,
                 expect_model: str, secret: str) -> tuple[dict, dict, str | None, int]:
     """Run the builder and keep its stream, masked, through its last result. Stop it at once when its first line
-    shows it is not isolated, when the model's server refuses the key, and when the very first
-    request is refused for quota. Returns (init, result, problem, exit code)."""
-    init, result, spoke = {}, {}, False
+    shows it is not isolated, and when the model's server refuses the key. A 429 is left to Claude Code's own
+    retries, and named at the end when every retry failed. Returns (init, result, problem, exit code)."""
+    # limited: a 429 came, and the builder has not answered since. Claude Code waits and retries
+    # by itself, so the run reads on, and names the cause at the end when every retry failed.
+    init, result, limited = {}, {}, False
     # The builder's running background tasks, as its last background_tasks_changed line lists
     # them. A result while one runs is not the builder's last: Claude Code starts another turn
     # when the task ends.
@@ -468,15 +487,20 @@ def run_builder(cmd: list[str], cwd: Path, env: dict, prompt: str, log: Path, ti
                     if bad:
                         kill_tree(p)
                         return init, result, "isolation check failed: " + "; ".join(bad), 7
-                if msg.get("type") == "assistant":
-                    spoke = True
+                # An assistant line is the builder's reply, so a retry got through. One with
+                # is_api_error_message true is Claude Code's report of a failed request: it changes nothing.
+                if msg.get("type") == "assistant" and msg.get("is_api_error_message") is not True:
+                    limited = False
                 if kind == ("system", "api_retry"):
                     status = msg.get("error_status")
-                    if status in (401, 403) or (status == 429 and not spoke):
+                    if status in (401, 403):
                         kill_tree(p)
-                        why = ("the key is wrong" if status in (401, 403) else
-                               "the key is not a Coding Plan key, or the plan's quota is used up")
-                        return init, result, f"the model's server refused the request: {status} {msg.get('error')} ({why})", 8
+                        return init, result, (f"the model's server refused the request: {status} "
+                                               f"{msg.get('error')} (the key is wrong)"), 8
+                    if status == 429:
+                        # Claude Code waits, and retries by itself: ten retries took about 210
+                        # seconds on 2026-12-13 (#96). The cause is named at the end.
+                        limited = True
                 if kind == ("system", "background_tasks_changed"):
                     running = msg.get("tasks") or []
                 if msg.get("type") == "result":
@@ -495,6 +519,21 @@ def run_builder(cmd: list[str], cwd: Path, env: dict, prompt: str, log: Path, ti
         return init, result, f"stopped after {timeout_s // 60} minutes without finishing", 6
     if not result:
         return init, result, f"the builder ended without a result (exit {p.returncode})", 6
+    if result.get("is_error") and limited:
+        # The [1308] is in the result's text only (measured on 2026-12-15, PR #153), so the cause
+        # is read here, at the end, and nowhere earlier.
+        text = mask(str(result.get("result") or ""), secret)[:300]
+        if "[1113]" in text:
+            why = "the key is not a Coding Plan key"
+        elif "[1308]" in text:
+            why = "the plan's 5-hour quota is used up"
+            reset = quota_reset(text)
+            if reset is not None:
+                when = datetime.fromtimestamp(reset, timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                why = f"the plan's 5-hour quota is used up, until {when} UTC"
+        else:
+            why = "too many builds at once, or the plan's quota is used up"
+        return init, result, f"the model's server refused every retry: 429 ({why}): {text}", 8
     return init, result, None, 0
 
 
@@ -725,7 +764,7 @@ def main() -> int:
                 _, res, why, probe = run_builder([claude, "-p", "--output-format", "stream-json", "--verbose",
                                               "--max-turns", "1", "--tools", ""], wt, env,
                                              "Reply with the single word OK.", log.with_suffix(".dry-run.jsonl"),
-                                             180, expect, key)
+                                             PROBE_TIMEOUT_S, expect, key)
                 why = why or (mask(str(res.get("result", "no answer")), key)[:300] if not res or res.get("is_error") else None)
                 print("model server answers:", "yes" if why is None else f"no: {why}")
                 fails += ["model"] * (why is not None)
