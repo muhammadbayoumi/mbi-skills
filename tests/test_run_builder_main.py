@@ -646,3 +646,16 @@ def test_a_dry_run_exits_0_only_when_every_check_passed(world, monkeypatch):
     monkeypatch.setattr(rb, "run_builder", lambda *a, **k: ({}, {}, "isolation check failed: MCP servers loaded", 7))
     assert world.launch("--issue", "1", "--dry-run") == 7
     assert world.remote() == "" and not world.posts and world.left_behind() == ([], False)
+
+
+def test_the_dry_run_waits_out_claude_code_s_retries(world, monkeypatch):
+    """Measured on 2026-12-13: Claude Code's ten retries of a 429 took about 210 seconds before
+    the error result came (#96). The dry run's time limit was 180 seconds, inside them."""
+    limits = []
+
+    def probe(cmd, cwd, env, prompt, log, timeout_s, expect, secret):
+        limits.append(timeout_s)
+        return {}, {"result": "OK"}, None, 0
+    monkeypatch.setattr(rb, "run_builder", probe)
+    assert world.launch("--issue", "1", "--dry-run") == 0
+    assert limits == [rb.PROBE_TIMEOUT_S] and rb.PROBE_TIMEOUT_S >= 240

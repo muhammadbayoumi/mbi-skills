@@ -15,6 +15,7 @@ import sys
 import threading
 import time
 import unicodedata
+from datetime import datetime, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LAUNCHER = ROOT / "skills" / "mbi-delegate" / "run_builder.py"
@@ -372,6 +373,22 @@ def retry(status):
     return {"type": "system", "subtype": "api_retry", "error_status": status, "error": "x"}
 
 
+# What the result says when every retry of a 429 failed. The [1308] time is in Z.ai's own zone.
+QUOTA = ("API Error: Request rejected (429) · [1308][Usage limit reached for 5 hour. "
+         "Your limit will reset at 2026-12-15 19:07:56][x]")
+WRONG_KIND = ("API Error: Request rejected (429) · [1113]"
+              "[Insufficient balance or no resource package. Please recharge.][x]")
+BUSY = "API Error: Request rejected (429) · [1302][Rate limit reached for requests][x]"
+
+
+def refused(text):
+    """Claude Code's report of a request that every retry failed, then its error result."""
+    return ({"type": "assistant", "is_api_error_message": True, "api_error_status": 429,
+             "message": {"content": [{"type": "text", "text": text}]}},
+            {"type": "result", "subtype": "success", "is_error": True, "terminal_reason": "api_error",
+             "api_error_status": 429, "num_turns": 1, "result": text})
+
+
 def tasks(*ids):
     return {"type": "system", "subtype": "background_tasks_changed", "tasks": [{"task_id": i} for i in ids]}
 
@@ -396,15 +413,84 @@ def test_a_refused_key_stops_the_run_at_once(tmp_path):
     """Measured: a wrong key retried for minutes before the run gave up on its own."""
     (_, _, problem, code), _ = fake(tmp_path, INIT, SPOKE, retry(401), then="time.sleep(30)")
     assert code == 8 and "401" in problem
+    (_, _, problem, code), _ = fake(tmp_path, INIT, retry(403), then="time.sleep(30)")
+    assert code == 8 and "403" in problem and "the key is wrong" in problem
+    (_, _, problem, code), _ = fake(tmp_path, INIT, retry(401), then="time.sleep(30)")
+    assert code == 8 and "401" in problem
 
 
-def test_a_refused_first_request_stops_the_run_and_a_later_rate_limit_does_not(tmp_path):
-    """Measured: a key from the wrong tab answered 429 to every call, and the run spent 216
-    seconds retrying. A 429 after the model has answered is a rate limit worth waiting for."""
-    (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), then="time.sleep(30)")
-    assert code == 8 and "429" in problem
-    (_, result, problem, code), _ = fake(tmp_path, INIT, SPOKE, retry(429), RESULT)
+def test_a_rate_limit_is_retried_and_the_run_goes_on(tmp_path):
+    """Claude Code retries a 429 by itself: measured on 2026-12-13, ten retries took about 210
+    seconds (#96). The launcher stopped at the first one, before the builder's first reply."""
+    (_, result, problem, code), _ = fake(tmp_path, INIT, retry(429), SPOKE, RESULT)
     assert (code, problem, result["num_turns"]) == (0, None, 1)
+    (_, result, problem, code), _ = fake(tmp_path, INIT, SPOKE, retry(429), SPOKE, RESULT)
+    assert (code, problem, result["num_turns"]) == (0, None, 1)
+
+
+def test_a_429_on_every_retry_with_1113_is_the_wrong_kind_of_key(tmp_path):
+    """Measured on 2026-12-13 (#96): a key from the Standard tab answered 429, code 1113, to
+    every call."""
+    (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), *refused(WRONG_KIND))
+    assert code == 8 and "not a Coding Plan key" in problem and "[1113]" in problem
+
+
+def test_a_429_on_every_retry_without_1113_is_too_many_builds_or_the_quota(tmp_path):
+    """The plan answers 429 when too many builds run at once: on 2026-12-14 a fifth build was
+    stopped that way after five seconds, while its key and its quota were both fine (#96)."""
+    (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), *refused(BUSY))
+    assert code == 8 and "too many builds at once" in problem and "[1302]" in problem
+    assert "Coding Plan key" not in problem
+
+
+def test_a_429_on_every_retry_with_1308_is_the_quota_until_its_reset_in_utc(tmp_path):
+    """Measured on 2026-12-15 (PR #153), after ten api_retry lines that each said only 429
+    rate_limit: the [1308] is in the result's text only. Z.ai writes the time in its own zone,
+    UTC+8 (#143)."""
+    (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), *refused(QUOTA))
+    assert code == 8 and "5-hour quota is used up, until 2026-12-15 11:07:56 UTC" in problem
+    assert "[1308]" in problem and "too many builds" not in problem
+
+
+def test_the_quota_s_reset_is_read_in_utc_plus_8():
+    assert rb.quota_reset(QUOTA) == datetime(2026, 12, 15, 11, 7, 56, tzinfo=timezone.utc).timestamp()
+    assert rb.quota_reset(BUSY) is None
+    assert rb.quota_reset("[1308][Usage limit reached for 5 hour.]") is None
+    assert rb.quota_reset("[1302] reset at 2026-12-15 19:07:56") is None
+
+
+def test_a_1308_without_its_time_is_still_the_quota(tmp_path):
+    no_time = "API Error: Request rejected (429) · [1308][Usage limit reached for 5 hour.]"
+    (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), *refused(no_time))
+    assert code == 8 and "5-hour quota is used up" in problem and " UTC" not in problem
+
+
+def test_an_api_error_message_is_not_the_builder_speaking(tmp_path):
+    """Measured on 2026-12-13 (#96): Claude Code's report of the request that failed is an
+    assistant line with is_api_error_message true. It is not the builder speaking."""
+    (_, _, problem, code), _ = fake(tmp_path, INIT, SPOKE, retry(429), *refused(WRONG_KIND))
+    assert code == 8
+
+
+def test_an_error_after_a_retry_that_got_through_is_not_a_refusal(tmp_path):
+    (_, result, problem, code), _ = fake(tmp_path, INIT, retry(429), SPOKE,
+                                         {**RESULT, "subtype": "error_max_turns", "is_error": True})
+    assert (code, problem) == (0, None) and result["is_error"] is True
+
+
+def test_an_error_with_no_429_is_not_a_refusal(tmp_path):
+    (_, _, problem, code), _ = fake(tmp_path, INIT, SPOKE, {**RESULT, "is_error": True})
+    assert (code, problem) == (0, None)
+
+
+def test_a_success_after_a_429_is_not_a_refusal(tmp_path):
+    (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), RESULT)
+    assert (code, problem) == (0, None)
+
+
+def test_the_server_s_text_is_masked_in_the_problem(tmp_path):
+    (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), *refused(BUSY + " s3cret!"))
+    assert code == 8 and "s3cret!" not in problem
 
 
 def test_a_run_with_no_result_or_past_its_time_is_a_failure(tmp_path):

@@ -13,7 +13,8 @@ outside; that is `mbi-handoff`, which this skill shares its issue and its review
 - **The builder** builds one task at a time, in a worktree of its own, and never touches
   GitHub. The launcher reads the task, pushes the builder's commits, opens the PR, and
   posts the builder's answers.
-- **The owner** decides and merges.
+- **The owner** decides. Who merges comes from the project's review profile, and where
+  it names no one, the owner merges.
 
 ## 1. Before the first run
 
@@ -110,7 +111,7 @@ What each exit code means, and what to do next:
 | 5 | the check fails on its commit, or runs past its time | the output is posted. On an issue, put the failure in the issue's text, or split the task; on a PR, post it as a review comment. Then run again |
 | 6 | no commit, an error, the turn limit, or the time limit | read the log the launcher names, and change what it shows went wrong: the task, a review comment, or the size. Never run it again unchanged |
 | 7 | the isolation check failed: an MCP server, or not the builder's model | stop, and tell the owner. No more runs until it is fixed |
-| 8 | the model's server refused: the key, the plan or its quota | tell the owner which one |
+| 8 | the model's server refused: the key (401 or 403), or every one of Claude Code's retries of a 429. The message names which: `[1113]` in the server's text is a key that is not a Coding Plan key; `[1308]` is the plan's 5-hour quota, used up until the UTC time the message names; anything else is too many builds at once, or the plan's quota | a key: tell the owner. Otherwise run it again once fewer builds run; refused again, tell the owner the plan's quota may be used up |
 | 1, 2 | set-up, a failed dry run, or GitHub refused a push, a post or the pull request | the message says what. A refused push is also posted where the round was. A pull request refused after its push is posted on the issue with the command that opens it |
 
 Exit 6 deserves the log. Measured on 2026-12-13: the first build of a task took 20
@@ -128,8 +129,9 @@ had written, and `mbi-handoff` now has a rule for each.
   built with. It reads each comment posted since its last answered round, and the launcher
   posts its answers on the PR. A round that pushed nothing leaves the review for the next
   one, and that round's own post comes along as context.
-- **Clean:** tell the owner it is ready for their merge, and put the PR on the builder's
-  log, as `mbi-handoff` says. Claude merges only on their word.
+- **Clean:** who merges comes from the project's review profile. Where the profile names
+  no one, tell the owner it is ready for their merge, and Claude merges only on their
+  word. Either way, put the PR on the builder's log, as `mbi-handoff` says.
 - **Three rounds that end not clean go back to the owner,** and the PR goes on the
   builder's log, as `mbi-handoff` says.
 
