@@ -72,6 +72,7 @@ class World:
         self.set_issue(task("units.py"))
         home = tmp / "home"
         home.mkdir()
+        self.home = home
         world = self
 
         class FakeGitHub:
@@ -248,6 +249,77 @@ def test_exit_5_a_check_past_its_time_is_stopped_and_not_pushed(world):
 def test_exit_6_a_run_that_committed_nothing_pushes_nothing(world):
     world.builder()
     unpushed(world, world.launch("--issue", "1"), 6, "ended without a commit")
+
+
+# The launcher holds a slot while its run goes, and gives it back before it cleans up, on every
+# way out (#129).
+def free(world):
+    """Whether a launcher starting now can take slot 0: so while no run holds it."""
+    slots = world.home / ".claude-builders" / "glm" / "slots"
+    slot = rb.try_lock(slots / "slot-0.lock")
+    if slot is not None:
+        slot.close()
+    return slot is not None
+
+
+def freed_by_cleanup(world, monkeypatch):
+    """Whether slot 0 is free each time the launcher removes a worktree. The run's own worktree
+    is the last. main() runs inside this process, so a slot it never closed looks free once it
+    has returned: only at its cleanup is the launcher's own close visible."""
+    freed, real = [], rb.remove_worktree
+
+    def remove_worktree(clone, path):
+        freed.append(free(world))
+        return real(clone, path)
+    monkeypatch.setattr(rb, "remove_worktree", remove_worktree)
+    return freed
+
+
+def test_a_build_holds_a_slot_while_it_runs_and_frees_it_after(world, monkeypatch):
+    freed = freed_by_cleanup(world, monkeypatch)
+
+    def act(wt):
+        assert not free(world), "no slot was held while the builder worked"
+        commit({"units.py": "X = 2\n"})(wt)
+    world.builder(act)
+    assert world.launch("--issue", "1") == 0
+    assert freed[-1], "the run kept its slot until its worktree was removed"
+    assert free(world), "the run kept its slot after it ended"
+
+
+def test_a_run_that_fails_frees_its_slot(world, monkeypatch):
+    freed = freed_by_cleanup(world, monkeypatch)
+    world.builder()
+    unpushed(world, world.launch("--issue", "1"), 6, "ended without a commit")
+    assert freed == [True] and free(world), "a run that failed kept its slot"
+
+
+def test_an_error_after_the_slot_is_taken_frees_it(world, monkeypatch):
+    freed = freed_by_cleanup(world, monkeypatch)
+
+    def missing():
+        raise SystemExit("no Claude Code: not on PATH, and not inside the Claude app")
+    monkeypatch.setattr(rb, "find_claude", missing)
+    for _ in range(2):
+        assert "no Claude Code" in str(world.launch("--issue", "1"))
+        assert free(world), "a run that stopped on an error kept its slot"
+    assert freed == [True, True]
+    assert world.left_behind() == ([], False)
+
+
+def test_a_review_round_waits_with_rank_0_and_a_build_with_rank_1(world, monkeypatch):
+    """A review round goes ahead of a new build in the line: its pull request is waiting on it."""
+    ranks, real = [], rb.take_slot
+
+    def take_slot(folder, cap_file, rank, **kw):
+        ranks.append(rank)
+        return real(folder, cap_file, rank, **kw)
+    monkeypatch.setattr(rb, "take_slot", take_slot)
+    world.builder()
+    assert world.launch("--issue", "1") == 6
+    world.open_pr()
+    assert world.launch("--pr", "7") == 6
+    assert ranks == [1, 0]
 
 
 def test_exit_6_a_run_stopped_at_its_turn_limit_pushes_what_it_committed_nowhere(world):

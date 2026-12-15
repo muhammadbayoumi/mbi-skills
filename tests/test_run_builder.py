@@ -12,6 +12,7 @@ import json
 import pathlib
 import pytest
 import sys
+import threading
 import time
 import unicodedata
 
@@ -474,3 +475,175 @@ def test_the_run_log_is_masked(tmp_path):
     _, log = fake(tmp_path, INIT, {"type": "assistant", "text": f"s3cret! {KEY}"}, RESULT)
     assert "s3cret!" not in log and KEY not in log and "<masked>" in log
     assert json.loads(log.splitlines()[0])["model"] == "glm-5.4[1m]"
+
+
+# --- the slot --------------------------------------------------------------------------------
+# The launcher holds a slot while it runs, so no more than the cap of runs go at once on the
+# machine (#129). A lock held by another run is one the test takes itself with rb.try_lock: a
+# second open file is refused on Windows and on POSIX alike.
+
+
+def slots(tmp_path, cap):
+    """The slots folder of a launcher's config, and the cap file beside it, as main() has them."""
+    folder = tmp_path / "slots"
+    folder.mkdir()
+    (tmp_path / "cap.txt").write_text(cap, encoding="utf-8")
+    return folder, tmp_path / "cap.txt"
+
+
+def launcher(folder, cap, rank, lines, say=None):
+    """One more launcher on the machine: take_slot in a thread of its own, polling fast. Returns
+    the thread, and the list that holds its slot or the error that ended it."""
+    got = []
+
+    def run():
+        try:
+            got.append(rb.take_slot(folder, cap, rank, poll_s=0.05, say=say or lines.append))
+        except BaseException as e:
+            got.append(e)  # KeyboardInterrupt is not an Exception, and a test looks for it
+    # A daemon: when take_slot never returns, the test fails and the run still ends.
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    return t, got
+
+
+def returned(t, got):
+    """The launcher's slot, once its thread has ended. One still waiting fails the test."""
+    t.join(5)
+    assert not t.is_alive(), "the launcher is still waiting for a slot"
+    assert not isinstance(got[0], BaseException), repr(got[0])
+    return got[0]
+
+
+def test_a_lock_is_refused_while_another_holds_it(tmp_path):
+    p = tmp_path / "slot-0.lock"
+    a = rb.try_lock(p)
+    assert a is not None and rb.try_lock(p) is None
+    a.close()
+    b = rb.try_lock(p)
+    assert b is not None
+    b.close()
+
+
+def test_the_cap_file_is_written_with_3_when_missing(tmp_path):
+    f = tmp_path / "cap.txt"
+    assert rb.read_cap(f) == 3
+    assert f.read_bytes() == b"3\n"
+
+
+def test_the_cap_file_is_read(tmp_path):
+    f = tmp_path / "cap.txt"
+    for text, cap in (("4\n", 4), (" 5 ", 5)):
+        f.write_text(text, encoding="utf-8")
+        assert rb.read_cap(f) == cap
+
+
+@pytest.mark.parametrize("text", ["0", "-1", "2.5", "", "four"])
+def test_a_cap_that_is_not_a_whole_number_of_1_or_more_is_refused(tmp_path, text):
+    f = tmp_path / "cap.txt"
+    f.write_text(text, encoding="utf-8")
+    with pytest.raises(SystemExit) as refused:
+        rb.read_cap(f)
+    assert "must hold a whole number of 1 or more" in str(refused.value)
+
+
+def test_a_free_slot_is_taken_at_once(tmp_path):
+    folder, cap = slots(tmp_path, "2")
+    lines = []
+    t, got = launcher(folder, cap, 1, lines)
+    slot = returned(t, got)
+    assert lines == [], "a run with a free slot waited"
+    assert pathlib.Path(slot.name) == folder / "slot-0.lock" and rb.try_lock(folder / "slot-0.lock") is None
+    slot.close()
+    after = rb.try_lock(folder / "slot-0.lock")
+    assert after is not None
+    after.close()
+    assert list(folder.glob("wait-*.lock")) == []
+
+
+def test_a_full_cap_waits_until_a_slot_frees(tmp_path):
+    folder, cap = slots(tmp_path, "2")
+    first, second = (rb.try_lock(folder / f"slot-{i}.lock") for i in range(2))
+    lines = []
+    t, got = launcher(folder, cap, 1, lines)
+    time.sleep(0.2)
+    assert t.is_alive() and got == []
+    assert "waiting for a builder slot: 0 ahead in line, 2 of 2 running" in lines
+    second.close()
+    slot = returned(t, got)
+    assert pathlib.Path(slot.name) == folder / "slot-1.lock" and rb.try_lock(folder / "slot-1.lock") is None
+    slot.close()
+    first.close()
+
+
+def test_the_cap_is_read_again_on_every_pass(tmp_path):
+    """The cap lives in a file so that the owner can change it while runs wait."""
+    folder, cap = slots(tmp_path, "1")
+    held = rb.try_lock(folder / "slot-0.lock")
+    lines = []
+    t, got = launcher(folder, cap, 1, lines)
+    time.sleep(0.2)
+    assert t.is_alive() and got == []
+    cap.write_text("2", encoding="utf-8")
+    slot = returned(t, got)
+    assert pathlib.Path(slot.name) == folder / "slot-1.lock"
+    slot.close()
+    held.close()
+
+
+def test_a_build_waits_behind_a_review_round_in_line(tmp_path):
+    folder, cap = slots(tmp_path, "1")
+    round_ = rb.try_lock(folder / "wait-0-00000000000000000001-1.lock")
+    lines = []
+    t, got = launcher(folder, cap, 1, lines)
+    time.sleep(0.2)
+    assert t.is_alive() and got == []
+    assert "waiting for a builder slot: 1 ahead in line, 0 of 1 running" in lines
+    round_.close()
+    returned(t, got).close()
+    assert list(folder.glob("wait-*.lock")) == [], "a place stayed behind in the line"
+
+
+def test_a_review_round_goes_ahead_of_an_older_build(tmp_path):
+    folder, cap = slots(tmp_path, "1")
+    older = folder / "wait-1-00000000000000000001-1.lock"
+    build = rb.try_lock(older)
+    lines = []
+    t, got = launcher(folder, cap, 0, lines)
+    returned(t, got).close()
+    assert lines == [] and older.exists(), "the round waited, or took the build's place away"
+    build.close()
+
+
+def test_the_older_build_goes_first(tmp_path):
+    folder, cap = slots(tmp_path, "1")
+    older = rb.try_lock(folder / "wait-1-00000000000000000001-1.lock")
+    lines = []
+    t, got = launcher(folder, cap, 1, lines)
+    time.sleep(0.2)
+    assert t.is_alive() and got == []
+    older.close()
+    returned(t, got).close()
+
+
+def test_a_place_whose_launcher_ended_is_removed_and_skipped(tmp_path):
+    folder, cap = slots(tmp_path, "1")
+    ended = folder / "wait-0-00000000000000000001-1.lock"
+    ended.touch()
+    lines = []
+    t, got = launcher(folder, cap, 1, lines)
+    returned(t, got).close()
+    assert lines == [] and not ended.exists()
+
+
+def test_a_raise_while_waiting_leaves_no_place_behind(tmp_path):
+    folder, cap = slots(tmp_path, "1")
+    held = rb.try_lock(folder / "slot-0.lock")
+
+    def ctrl_c(line):
+        raise KeyboardInterrupt
+    t, got = launcher(folder, cap, 1, [], say=ctrl_c)
+    t.join(5)
+    assert not t.is_alive() and isinstance(got[0], KeyboardInterrupt), repr(got)
+    assert list(folder.glob("wait-*.lock")) == []
+    held.close()
