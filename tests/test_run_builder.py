@@ -431,16 +431,17 @@ def test_a_builder_that_finished_is_not_held_by_what_it_left_running(tmp_path):
     """A finished builder with a child on its output held the launcher to its time limit, which
     then called the run unfinished and pushed nothing (the architecture review of #87)."""
     beat = tmp_path / "beat"
-    child = f"import time\nfor _ in range(40):\n    open({str(beat)!r}, 'a').write('.')\n    time.sleep(0.5)\n"
+    child = f"import time\nfor _ in range(240):\n    open({str(beat)!r}, 'a').write('.')\n    time.sleep(0.5)\n"
     start = time.monotonic()
     (_, result, problem, code), _ = fake(tmp_path, INIT, then=(
         "import subprocess\n"
         f"subprocess.Popen([sys.executable, '-c', {child!r}], stdout=sys.stdout)\n"
         "time.sleep(1)\n"
         f"print(json.dumps({RESULT!r}), flush=True)\n"
-        "time.sleep(3)\n"), timeout_s=8)
+        "time.sleep(90)\n"), timeout_s=60)
     assert (code, problem) == (0, None) and result["type"] == "result"
-    assert time.monotonic() - start < 6
+    # Wide: a right run stops in a few seconds on an idle machine, but taskkill alone can take 11 s in the launcher's environment, and up to 3 builder runs share the machine. A wrong run takes 60 s or more (#148).
+    assert time.monotonic() - start < 30
     size = beat.stat().st_size
     time.sleep(2)
     assert beat.stat().st_size == size, "what the builder left running was not stopped"
@@ -466,9 +467,10 @@ def test_a_result_after_the_background_task_ended_is_the_last(tmp_path):
     last: the read stops there, and not at the time limit."""
     start = time.monotonic()
     (_, result, problem, code), _ = fake(tmp_path, INIT, tasks("t1"), tasks(), RESULT,
-                                         then="time.sleep(30)", timeout_s=60)
+                                         then="time.sleep(120)", timeout_s=180)
     assert (code, problem, result["num_turns"]) == (0, None, 1)
-    assert time.monotonic() - start < 10
+    # Wide: a right run stops in a few seconds on an idle machine, but taskkill alone can take 11 s in the launcher's environment, and up to 3 builder runs share the machine. A wrong run takes 120 s or more (#148).
+    assert time.monotonic() - start < 60
 
 
 def test_the_run_log_is_masked(tmp_path):
