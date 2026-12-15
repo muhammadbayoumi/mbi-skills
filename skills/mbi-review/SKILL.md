@@ -240,6 +240,13 @@ for every pass.
 **No agent without a falsifiable question and a demonstration it must run.** "Review this"
 is not a question, and what comes back from one cannot be ranked.
 
+**Each brief tells its agent to read the ranges the diff touches, and the code those lines
+call or that calls them, never whole files**, as `mbi-record` says under *The session's
+own size*: it searches for a name, then reads a range around each hit. A whole file is
+read only when the file is itself the question, such as a file the PR adds or a rules file
+under review. Measured on 2026-12-14 (#131): each reviewer grew from about 50k to 260–366k
+context, reading the same files whole.
+
 **Each brief is written to a file before its agent starts, and posted with that agent's
 verdict.** A brief that lives only in the call that launched it is lost when the session's
 context is summarised; five were lost that way on 2026-12-09. Once a brief is lost, the
