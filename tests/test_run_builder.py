@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import pathlib
 import pytest
 import sys
@@ -567,14 +568,14 @@ def slots(tmp_path, cap):
     return folder, tmp_path / "cap.txt"
 
 
-def launcher(folder, cap, rank, lines, say=None):
+def launcher(folder, cap, rank, lines, say=None, runs=None):
     """One more launcher on the machine: take_slot in a thread of its own, polling fast. Returns
     the thread, and the list that holds its slot or the error that ended it."""
     got = []
 
     def run():
         try:
-            got.append(rb.take_slot(folder, cap, rank, poll_s=0.05, say=say or lines.append))
+            got.append(rb.take_slot(folder, cap, rank, poll_s=0.05, say=say or lines.append, runs=runs))
         except BaseException as e:
             got.append(e)  # KeyboardInterrupt is not an Exception, and a test looks for it
     # A daemon: when take_slot never returns, the test fails and the run still ends.
@@ -723,3 +724,145 @@ def test_a_raise_while_waiting_leaves_no_place_behind(tmp_path):
     assert not t.is_alive() and isinstance(got[0], KeyboardInterrupt), repr(got)
     assert list(folder.glob("wait-*.lock")) == []
     held.close()
+
+
+NOW = 1_800_000_000.0
+
+
+def written(s, now=NOW):
+    return datetime.fromtimestamp(now - s, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+def retry_429(s, now=NOW):
+    return {"type": "system", "subtype": "api_retry", "error_status": 429, "written_at": written(s, now)}
+
+
+def log(runs, *lines, mtime):
+    runs.mkdir(exist_ok=True)
+    f = runs / f"run-{len(list(runs.iterdir()))}.jsonl"
+    f.write_text("".join((line if isinstance(line, str) else json.dumps(line)) + "\n" for line in lines),
+                 encoding="utf-8")
+    os.utime(f, (mtime, mtime))
+    return f
+
+
+def test_a_429_within_10_minutes_is_found(tmp_path):
+    runs = tmp_path / "runs"
+    log(runs, retry_429(60), mtime=NOW - 30)
+    assert rb.last_429(runs, NOW) == NOW - 60
+
+
+def test_the_newest_429_is_the_one_returned(tmp_path):
+    runs = tmp_path / "runs"
+    log(runs, retry_429(300), mtime=NOW - 30)
+    log(runs, retry_429(100), mtime=NOW - 30)
+    assert rb.last_429(runs, NOW) == NOW - 100
+
+
+def test_a_429_older_than_10_minutes_is_not_found(tmp_path):
+    runs = tmp_path / "runs"
+    log(runs, retry_429(601), mtime=NOW - 30)
+    assert rb.last_429(runs, NOW) is None
+
+
+def test_a_log_not_written_for_10_minutes_is_not_read(tmp_path):
+    runs = tmp_path / "runs"
+    log(runs, retry_429(60), mtime=NOW - 601)
+    assert rb.last_429(runs, NOW) is None
+
+
+def test_lines_that_are_not_a_429_are_skipped(tmp_path):
+    runs = tmp_path / "runs"
+    log(runs, {"type": "system", "subtype": "api_retry", "error_status": 500, "written_at": written(60)},
+        {"type": "assistant", "written_at": written(60)}, "not json",
+        {"type": "system", "subtype": "api_retry", "error_status": 429}, mtime=NOW - 30)
+    assert rb.last_429(runs, NOW) is None
+
+
+def test_only_a_line_with_an_api_retry_is_parsed(tmp_path, monkeypatch):
+    runs = tmp_path / "runs"
+    other = [{"type": "assistant", "text": f"step {i}"} for i in range(1_000)]
+    log(runs, *other, retry_429(60), mtime=NOW - 30)
+    parsed, real = [], rb.json.loads
+
+    def loads(line):
+        parsed.append(line)
+        return real(line)
+    monkeypatch.setattr(rb.json, "loads", loads)
+    assert rb.last_429(runs, NOW) == NOW - 60
+    assert len(parsed) == 1
+
+
+def test_a_recent_429_holds_back_a_free_slot(tmp_path):
+    folder, cap = slots(tmp_path, "1")
+    runs = tmp_path / "runs"
+    real = time.time()
+    f = log(runs, retry_429(60, real), mtime=real)
+    lines = []
+    t, got = launcher(folder, cap, 1, lines, runs=runs)
+    time.sleep(0.2)
+    assert t.is_alive() and got == []
+    assert any("a 429 at" in line and "held back 10 minutes" in line for line in lines)
+    f.write_text(json.dumps(retry_429(601, time.time())) + "\n", encoding="utf-8")
+    returned(t, got).close()
+
+
+def test_a_1308_gives_the_time_the_quota_comes_back(tmp_path):
+    runs = tmp_path / "runs"
+    now = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc).timestamp()
+    f = log(runs, {"type": "result", "result": QUOTA}, mtime=now - 30)
+    assert rb.quota_until(runs, now) == datetime(2026, 12, 15, 11, 7, 56, tzinfo=timezone.utc).timestamp()
+    later = datetime(2026, 12, 15, 11, 8, tzinfo=timezone.utc).timestamp()
+    os.utime(f, (later - 30, later - 30))
+    assert rb.quota_until(runs, later) is None
+
+
+def test_a_log_older_than_5_hours_is_not_read_for_the_quota(tmp_path):
+    runs = tmp_path / "runs"
+    now = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc).timestamp()
+    log(runs, {"type": "result", "result": QUOTA}, mtime=now - 5 * 3600 - 1)
+    assert rb.quota_until(runs, now) is None
+
+
+def test_only_a_line_with_a_1308_is_parsed(tmp_path, monkeypatch):
+    runs = tmp_path / "runs"
+    now = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc).timestamp()
+    other = [{"type": "assistant", "text": f"step {i}"} for i in range(1_000)]
+    log(runs, *other, {"type": "result", "result": QUOTA}, mtime=now - 30)
+    parsed, real = [], rb.json.loads
+
+    def loads(line):
+        parsed.append(line)
+        return real(line)
+    monkeypatch.setattr(rb.json, "loads", loads)
+    assert rb.quota_until(runs, now) == datetime(2026, 12, 15, 11, 7, 56, tzinfo=timezone.utc).timestamp()
+    assert len(parsed) == 1
+
+
+def test_the_quota_holds_back_a_free_slot_until_its_time(tmp_path):
+    folder, cap = slots(tmp_path, "1")
+    runs = tmp_path / "runs"
+
+    def ended_on(at):
+        when = datetime.fromtimestamp(at, rb.ZAI_TZ).strftime("%Y-%m-%d %H:%M:%S")
+        return {"type": "result", "result": f"[1308][Usage limit reached for 5 hour. Your limit will reset at {when}][x]"}
+    real = time.time()
+    f = log(runs, ended_on(real + 60), mtime=real)
+    lines = []
+    t, got = launcher(folder, cap, 1, lines, runs=runs)
+    time.sleep(0.2)
+    assert t.is_alive() and got == []
+    assert any("5-hour quota is used up until" in line and line.endswith(" UTC") for line in lines)
+    f.write_text(json.dumps(ended_on(time.time() - 60)) + "\n", encoding="utf-8")
+    returned(t, got).close()
+
+
+def test_without_runs_a_429_holds_nothing_back(tmp_path):
+    folder, cap = slots(tmp_path, "1")
+    runs = tmp_path / "runs"
+    real = time.time()
+    log(runs, retry_429(60, real), mtime=real)
+    lines = []
+    t, got = launcher(folder, cap, 1, lines)
+    returned(t, got).close()
+    assert lines == []

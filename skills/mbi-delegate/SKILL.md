@@ -80,6 +80,9 @@ python "${CLAUDE_SKILL_DIR}/run_builder.py" --repo <clone> --gh-user <login> --i
   the oldest goes first. While it waits, the launcher prints how many runs are ahead and
   how many are running. A run holds its slot until its launcher exits, however it exits,
   so nobody queues by hand.
+  - It also waits while any run's log shows a 429 in the last 10 minutes: on 2026-12-14,
+    429s came with only 2 or 3 runs live (#129). After a run that ended on the plan's
+    5-hour quota (`[1308]`), it waits until the time the server named.
 - **A task built on an open pull request's branch:** `--issue <N> --pr <M>`. The first run
   builds task N on M's branch: the builder reads the task only, and the launcher pushes to
   M's branch and posts on M that it built #N. The same command again is that task's review

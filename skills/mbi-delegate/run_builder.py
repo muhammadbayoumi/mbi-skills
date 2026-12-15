@@ -571,7 +571,63 @@ def read_cap(path: Path) -> int:
     raise SystemExit(f"{path} must hold a whole number of 1 or more")
 
 
-def take_slot(folder: Path, cap_file: Path, rank: int, poll_s: float = 10, say=print):
+COOL_S = 600  # a 429 in any run's log holds every new run back this long (#129)
+
+
+def last_429(runs: Path, now: float) -> float | None:
+    """The time of the newest 429 in the builder's run logs within COOL_S of now, or None."""
+    newest = None
+    for f in runs.glob("*.jsonl"):
+        if now - f.stat().st_mtime > COOL_S:
+            continue  # not written in the window, so it holds no line from it
+        with f.open(encoding="utf-8") as log:
+            for line in log:
+                # Not parsed unless it can be a 429: take_slot reads every recent log whole, on each pass.
+                if "api_retry" not in line:
+                    continue
+                try:
+                    msg = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(msg, dict) or (msg.get("type"), msg.get("subtype"),
+                                                 msg.get("error_status")) != ("system", "api_retry", 429):
+                    continue
+                try:
+                    at = datetime.fromisoformat(msg["written_at"].replace("Z", "+00:00")).timestamp()
+                except (AttributeError, KeyError, ValueError):
+                    continue
+                if now - COOL_S <= at <= now:
+                    newest = at if newest is None else max(newest, at)
+    return newest
+
+
+QUOTA_LOGS_S = 5 * 3600  # a 1308 names a time at most 5 hours on
+
+
+def quota_until(runs: Path, now: float) -> float | None:
+    """The latest time a run's log says the plan's 5-hour quota comes back, when it is after now, or None."""
+    until = None
+    for f in runs.glob("*.jsonl"):
+        if now - f.stat().st_mtime > QUOTA_LOGS_S:
+            continue  # not written in the window, so it holds no line from it
+        with f.open(encoding="utf-8") as log:
+            for line in log:
+                # Not parsed unless it can hold a 1308: take_slot reads every recent log whole, on each pass.
+                if "[1308]" not in line:
+                    continue
+                try:
+                    msg = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(msg, dict) or msg.get("type") != "result" or not isinstance(msg.get("result"), str):
+                    continue
+                at = quota_reset(msg["result"])
+                if at is not None and at > now:
+                    until = at if until is None else max(until, at)
+    return until
+
+
+def take_slot(folder: Path, cap_file: Path, rank: int, poll_s: float = 10, say=print, runs: Path | None = None):
     """Wait for a free slot and return the open file that holds it, which the run keeps until
     it ends. No more runs than the cap go at once, across every session and repository.
 
@@ -580,13 +636,35 @@ def take_slot(folder: Path, cap_file: Path, rank: int, poll_s: float = 10, say=p
     hand. Each launcher holds the lock on its own place, wait-<rank>-<time>-<pid>.lock, whose
     name sorts into the line's order: rank 0 (a review round) before rank 1 (a build), then
     the oldest. A place ahead whose lock is free belongs to a launcher that has ended: it is
-    removed, and nobody waits behind it. The slots are the locks on slot-<i>.lock (#129)."""
+    removed, and nobody waits behind it. The slots are the locks on slot-<i>.lock (#129).
+
+    With runs, the folder of the run logs, a run also waits while any of them shows a 429 in
+    the last COOL_S seconds, or a 5-hour quota that comes back after now. Its place in line
+    is kept while it waits, as it is while it waits for the cap."""
     folder.mkdir(parents=True, exist_ok=True)
     place = folder / f"wait-{rank}-{time.time_ns():020d}-{os.getpid()}.lock"
     held = try_lock(place)
     try:
         last = None
+        last_hold = (None, None)
         while True:
+            quota = quota_until(runs, time.time()) if runs else None
+            if quota is not None:
+                if quota != last_hold[0]:
+                    say(f"waiting for a builder slot: the plan's 5-hour quota is used up until "
+                        f"{time.strftime('%H:%M:%S', time.gmtime(quota))} UTC")
+                last_hold = (quota, None)
+                time.sleep(poll_s)
+                continue
+            retry = last_429(runs, time.time()) if runs else None
+            if retry is not None:
+                if retry != last_hold[1]:
+                    say(f"waiting for a builder slot: a 429 at "
+                        f"{time.strftime('%H:%M:%S', time.localtime(retry))}, held back {COOL_S // 60} minutes")
+                last_hold = (None, retry)
+                time.sleep(poll_s)
+                continue
+            last_hold = (None, None)
             cap = read_cap(cap_file)
             ahead = 0
             for path in sorted(folder.glob("wait-*.lock"), key=lambda p: p.name):
@@ -715,7 +793,7 @@ def main() -> int:
         # A slot for as long as the run goes, a dry run's probe included. A review round goes
         # ahead of a new build: its pull request is waiting on it.
         slot = take_slot(cfg / "slots", cfg / "cap.txt", 0 if mode == "round" else 1,
-                         say=lambda s: print(s, file=sys.stderr, flush=True))
+                         say=lambda s: print(s, file=sys.stderr, flush=True), runs=cfg / "runs")
         # The shared settings hold what every run has. Written only when they differ, and whole,
         # so a run never reads half of them, and an older launcher's check rule does not stay.
         shared, every = cfg / "settings.json", json.dumps(SETTINGS, indent=2)
