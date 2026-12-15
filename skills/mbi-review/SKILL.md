@@ -203,6 +203,14 @@ names the check — and a symbol the change itself added. The first catches a mi
 import and never a misdirected edit, so it takes both. Seconds, and no tokens — and it is
 the whole distance between a pass and eight green mutations that measured nothing.
 
+**The orchestrator runs the repository's check once, on the head SHA, and every agent
+reads its output.** The output goes in the review pack beside the diff, with the command,
+the SHA and the exit code. No agent runs the whole check again on the unchanged code: the
+tests reviewer runs the mutants, and the runner's own baseline of each test it targets.
+An agent that doubts the recorded output says why in its verdict, and the orchestrator
+runs the check again itself. Measured on 2026-12-14 (#131): the test reviewers were the
+costliest agents, 4.2 to 8.2M input-token equivalents each, and each ran the suite again.
+
 **Then it reads what the owner's plan has left**, with the session's own usage tool where
 it has one. **At 75% of the 5-hour window or of the weekly one, no agent or workflow
 starts.** That level is the owner's, set on 2026-12-10, after they had stopped fan-outs for
