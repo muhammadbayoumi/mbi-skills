@@ -295,7 +295,14 @@ the code and the tree, and take no picture of what a test or a query answers. Ev
 picture stays in the context and is read again on every later turn; counted on
 2026-12-13, one review dry run held over 500.
 
-**After a fix, re-run the dimension whose file changed**, not the panel.
+**After a fix, only the dimensions whose findings the fix answers review it again, and
+they review the fix's commits, not the whole PR:** the diff from the SHA they reviewed to
+the new head, with the answer to each of their findings, in a pack built as the first one
+was. Every other dimension is the merging session's own read of the same commits, and it
+starts that dimension's agent again only when the commits change behaviour the agent
+judged and the session cannot demonstrate the result itself. Measured on 2026-12-14
+(#131): after one fix round, a tests re-run over the whole PR cost 8.2M input-token
+equivalents, and a code quality re-run 3.3M.
 In the rules files named at the end of this section, **a fix of 50 changed lines or fewer is
 read by the merging session itself**, which says so in a comment on the PR, and no agent
 runs again; above 50, the cold read runs again only when the fix changes what a rule tells
