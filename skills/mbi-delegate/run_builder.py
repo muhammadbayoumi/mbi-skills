@@ -498,6 +498,95 @@ def run_builder(cmd: list[str], cwd: Path, env: dict, prompt: str, log: Path, ti
     return init, result, None, 0
 
 
+def try_lock(path: Path):
+    """An open file holding an exclusive lock on path, or None while another holds it. The
+    operating system drops the lock when the process ends, however it ends (#129)."""
+    f = open(path, "a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return f
+    except OSError:
+        f.close()
+        return None
+
+
+def read_cap(path: Path) -> int:
+    """How many runs of the builder may go at once, from the owner's file: 3, the owner's cap
+    for GLM (#129), written there when the file is missing. take_slot reads it on every pass,
+    so the owner changes it while runs wait. Anything but a whole number of 1 or more stops
+    the launch."""
+    if not path.exists():
+        # LF on every system: the file is the owner's to read and to change.
+        with path.open("w", encoding="utf-8", newline="\n") as f:
+            f.write("3\n")
+        return 3
+    text = path.read_text(encoding="utf-8").strip()
+    if text.isdecimal() and int(text) >= 1:
+        return int(text)
+    raise SystemExit(f"{path} must hold a whole number of 1 or more")
+
+
+def take_slot(folder: Path, cap_file: Path, rank: int, poll_s: float = 10, say=print):
+    """Wait for a free slot and return the open file that holds it, which the run keeps until
+    it ends. No more runs than the cap go at once, across every session and repository.
+
+    The line is kept in folder's lock files, and the operating system keeps them honest: a
+    lock goes when the process holding it ends, however it ends, so nobody frees a slot by
+    hand. Each launcher holds the lock on its own place, wait-<rank>-<time>-<pid>.lock, whose
+    name sorts into the line's order: rank 0 (a review round) before rank 1 (a build), then
+    the oldest. A place ahead whose lock is free belongs to a launcher that has ended: it is
+    removed, and nobody waits behind it. The slots are the locks on slot-<i>.lock (#129)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    place = folder / f"wait-{rank}-{time.time_ns():020d}-{os.getpid()}.lock"
+    held = try_lock(place)
+    try:
+        last = None
+        while True:
+            cap = read_cap(cap_file)
+            ahead = 0
+            for path in sorted(folder.glob("wait-*.lock"), key=lambda p: p.name):
+                if path.name >= place.name:
+                    break
+                other = try_lock(path)
+                if other is None:
+                    ahead += 1
+                else:
+                    other.close()
+                    try:
+                        path.unlink()
+                    except OSError:
+                        pass
+            running = 0
+            for i in range(cap):
+                count = try_lock(folder / f"slot-{i}.lock")
+                if count is None:
+                    running += 1
+                else:
+                    count.close()
+            if not ahead:
+                for i in range(cap):
+                    slot = try_lock(folder / f"slot-{i}.lock")
+                    if slot is not None:
+                        return slot
+            # Said when the line moves, not on every pass: a run can wait here for an hour.
+            if (ahead, running) != last:
+                say(f"waiting for a builder slot: {ahead} ahead in line, {running} of {cap} running")
+                last = (ahead, running)
+            time.sleep(poll_s)
+    finally:
+        held.close()
+        try:
+            place.unlink()
+        except OSError:
+            pass
+
+
 def main() -> int:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--repo", required=True, type=Path, help="a local clone of the target repository")
@@ -578,11 +667,16 @@ def main() -> int:
                       " the one whose command line names this folder, by its id, then delete the folder.", file=sys.stderr)
             git(clone, "branch", "-D", branch, check=False)
 
+    slot = None
     try:
         b = BUILDERS[args.builder]
         cfg = Path.home() / ".claude-builders" / args.builder
         (cfg / "gh").mkdir(parents=True, exist_ok=True)
         (cfg / "runs").mkdir(exist_ok=True)
+        # A slot for as long as the run goes, a dry run's probe included. A review round goes
+        # ahead of a new build: its pull request is waiting on it.
+        slot = take_slot(cfg / "slots", cfg / "cap.txt", 0 if mode == "round" else 1,
+                         say=lambda s: print(s, file=sys.stderr, flush=True))
         # The shared settings hold what every run has. Written only when they differ, and whole,
         # so a run never reads half of them, and an older launcher's check rule does not stay.
         shared, every = cfg / "settings.json", json.dumps(SETTINGS, indent=2)
@@ -746,6 +840,8 @@ def main() -> int:
         print(json.dumps({"done": link, "turns": turns, "minutes": minutes, "log": str(log), "head": head}))
         return 0
     finally:
+        if slot is not None:
+            slot.close()
         cleanup()
 
 

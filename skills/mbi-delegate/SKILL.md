@@ -73,6 +73,12 @@ python "${CLAUDE_SKILL_DIR}/run_builder.py" --repo <clone> --gh-user <login> --i
   When the launcher stops the builder, at its time limit or for a refusal, it stops the
   processes the builder started too. When the builder ends on its own, a process it left
   running may survive: on Windows the builder has usually exited before the launcher acts.
+- **The launcher waits for a slot.** No more runs than `~/.claude-builders/<builder>/cap.txt`
+  holds go at once, across every session and repository on the machine: 3 for GLM, the
+  owner's choice of 2026-12-14 (#129). A review round goes ahead of a new build, and then
+  the oldest goes first. While it waits, the launcher prints how many runs are ahead and
+  how many are running. A run holds its slot until its launcher exits, however it exits,
+  so nobody queues by hand.
 - **A task built on an open pull request's branch:** `--issue <N> --pr <M>`. The first run
   builds task N on M's branch: the builder reads the task only, and the launcher pushes to
   M's branch and posts on M that it built #N. The same command again is that task's review
