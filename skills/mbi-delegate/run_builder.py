@@ -582,6 +582,9 @@ def last_429(runs: Path, now: float) -> float | None:
             continue  # not written in the window, so it holds no line from it
         with f.open(encoding="utf-8") as log:
             for line in log:
+                # Not parsed unless it can be a 429: take_slot reads every recent log whole, on each pass.
+                if "api_retry" not in line:
+                    continue
                 try:
                     msg = json.loads(line)
                 except ValueError:
@@ -609,6 +612,9 @@ def quota_until(runs: Path, now: float) -> float | None:
             continue  # not written in the window, so it holds no line from it
         with f.open(encoding="utf-8") as log:
             for line in log:
+                # Not parsed unless it can hold a 1308: take_slot reads every recent log whole, on each pass.
+                if "[1308]" not in line:
+                    continue
                 try:
                     msg = json.loads(line)
                 except ValueError:

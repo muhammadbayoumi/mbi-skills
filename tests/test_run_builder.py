@@ -779,6 +779,20 @@ def test_lines_that_are_not_a_429_are_skipped(tmp_path):
     assert rb.last_429(runs, NOW) is None
 
 
+def test_only_a_line_with_an_api_retry_is_parsed(tmp_path, monkeypatch):
+    runs = tmp_path / "runs"
+    other = [{"type": "assistant", "text": f"step {i}"} for i in range(1_000)]
+    log(runs, *other, retry_429(60), mtime=NOW - 30)
+    parsed, real = [], rb.json.loads
+
+    def loads(line):
+        parsed.append(line)
+        return real(line)
+    monkeypatch.setattr(rb.json, "loads", loads)
+    assert rb.last_429(runs, NOW) == NOW - 60
+    assert len(parsed) == 1
+
+
 def test_a_recent_429_holds_back_a_free_slot(tmp_path):
     folder, cap = slots(tmp_path, "1")
     runs = tmp_path / "runs"
@@ -808,6 +822,21 @@ def test_a_log_older_than_5_hours_is_not_read_for_the_quota(tmp_path):
     now = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc).timestamp()
     log(runs, {"type": "result", "result": QUOTA}, mtime=now - 5 * 3600 - 1)
     assert rb.quota_until(runs, now) is None
+
+
+def test_only_a_line_with_a_1308_is_parsed(tmp_path, monkeypatch):
+    runs = tmp_path / "runs"
+    now = datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc).timestamp()
+    other = [{"type": "assistant", "text": f"step {i}"} for i in range(1_000)]
+    log(runs, *other, {"type": "result", "result": QUOTA}, mtime=now - 30)
+    parsed, real = [], rb.json.loads
+
+    def loads(line):
+        parsed.append(line)
+        return real(line)
+    monkeypatch.setattr(rb.json, "loads", loads)
+    assert rb.quota_until(runs, now) == datetime(2026, 12, 15, 11, 7, 56, tzinfo=timezone.utc).timestamp()
+    assert len(parsed) == 1
 
 
 def test_the_quota_holds_back_a_free_slot_until_its_time(tmp_path):
