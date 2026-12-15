@@ -322,6 +322,18 @@ def test_a_review_round_waits_with_rank_0_and_a_build_with_rank_1(world, monkeyp
     assert ranks == [1, 0]
 
 
+def test_main_passes_the_folder_of_the_run_logs_to_take_slot(world, monkeypatch):
+    given, real = [], rb.take_slot
+
+    def take_slot(folder, cap_file, rank, **kw):
+        given.append(kw)
+        return real(folder, cap_file, rank, **kw)
+    monkeypatch.setattr(rb, "take_slot", take_slot)
+    world.builder()
+    assert world.launch("--issue", "1") == 6
+    assert [kw.get("runs") for kw in given] == [world.home / ".claude-builders" / "glm" / "runs"]
+
+
 def test_exit_6_a_run_stopped_at_its_turn_limit_pushes_what_it_committed_nowhere(world):
     world.builder(commit({"units.py": "X = 2\n"}), error="error_max_turns")
     unpushed(world, world.launch("--issue", "1"), 6, "error_max_turns")
