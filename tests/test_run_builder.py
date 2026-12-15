@@ -501,7 +501,8 @@ def launcher(folder, cap, rank, lines, say=None):
             got.append(rb.take_slot(folder, cap, rank, poll_s=0.05, say=say or lines.append))
         except BaseException as e:
             got.append(e)  # KeyboardInterrupt is not an Exception, and a test looks for it
-    t = threading.Thread(target=run)
+    # A daemon: when take_slot never returns, the test fails and the run still ends.
+    t = threading.Thread(target=run, daemon=True)
     t.start()
     return t, got
 
