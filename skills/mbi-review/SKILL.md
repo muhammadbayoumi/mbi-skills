@@ -135,31 +135,46 @@ Rules that decide the outcome:
   started**. A report that cannot is a **failed pass, not an empty one** — all three read
   as "this dimension found nothing", and a refusal never reaches the runner at all, so
   the dimensions most likely to be blocked are the ones that touch secrets and identity.
-- **A full verdict goes to the PR from a file; only a short summary returns to the
-  session.** Each brief tells its agent two things:
-  - Write the full verdict to `verdict-<dimension>.md` in the review pack. Its first line
-    names the dimension, the model, and the head SHA it reviewed.
-  - Return only a summary of at most about 15 lines:
+- **A judging agent's full verdict goes to the PR from a file; the session keeps a
+  summary.** The owner asked for this on 2026-12-17 («طبّق الإصلاح»). The evidence is on
+  mbi-skills#132: sessions that owned a PR handed over after one or two steps, with five full
+  verdicts in their context. #638's fourth owner stopped at 156k after one merge and one
+  5-reviewer gate. The rule changes where the words are kept. It does not change what the
+  gate checks: each dimension, rank and demonstration stays as it is.
+  - **One file per agent.** The file is `verdict-<agent>.md` in the review pack, where
+    `<agent>` is the dimension, `adversary-<finding id>`, or `cold-read`. Re-runs and
+    adversaries never share a file.
+  - **A fixed shape.**
+    - The first line is `verdict: <agent> · <model> · head <sha>`.
+    - Each finding opens with a heading line `### MUST-<n>`, `### SHOULD-<n>` or
+      `### OPTIONAL-<n>`. Nothing else in the file starts that way.
+    - The last line is `end of verdict`.
+  - **The summary.** It carries:
     - the counts by rank;
-    - one line for each must and each should, giving the file and line, the defect, and
-      the demonstration;
-    - the verdict file's path.
+    - one line for every MUST and SHOULD, by its id, giving the file and line, the defect
+      and the demonstration;
+    - the file's path.
 
-  The orchestrator posts the file as the PR comment (`gh pr comment <n> --body-file
-  <file>`) without reading it into its context. Afterwards it reads only the parts of the
-  file that hold a must or a should it is going to fix. Optionals are filed from the file,
-  and so is any dimension that came back clean, the same way. The owner asked for this on
-  2026-12-17 («طبّق الإصلاح»), with mbi-skills#132 as the evidence:
-  - Sessions that owned a PR handed over after one or two steps.
-  - #638's fourth owner stopped at 156k after one merge and one 5-reviewer gate.
-  - W-S6's sixth and seventh owners each stopped after one review round.
-  - In each of them, the five full verdicts sat in the orchestrator's context.
-
-  Before acting on a summary, the orchestrator counts the musts and shoulds in the file
-  with a search, not by reading it, and checks those counts against the summary's. If
-  they differ, it reads the file in full. This keeps a summary from dropping a finding.
-  This changes where the words are kept, not what the gate checks. Each dimension, each
-  rank and each demonstration stays as it is.
+    No cap applies to those lines. Anything else is kept to a few lines.
+  - **The check, before the summary is believed.** The orchestrator runs
+    `grep -E '^### (MUST|SHOULD)-[0-9]+$' <file>` and compares the ids it prints with the
+    ids the summary lists, one by one. It also checks the first line's head SHA and the
+    last line. If anything differs, it reads the file in full.
+  - **A file that is missing, cut short, or for an old head is a failed pass**, the fourth
+    kind beside died, timed out and refused. The pass is run again.
+  - **Posting.**
+    - The comment is made by a script, without reading it into context: a header naming the
+      reviewer and the model, then the brief, then the verdict file.
+    - The script cuts private paths from all three, the same way as for briefs.
+    - It is posted with `gh pr comment <n> --body-file`.
+  - **What the session reads.** It reads only the MUST and SHOULD sections it acts on: the
+    ones it fixes on its own branch, or quotes into the fix list on a builder's PR.
+    - Optionals are filed by a script that copies the `### OPTIONAL-` sections into the
+      issue, unread.
+    - A dimension that came back clean needs nothing more than its posted comment.
+  - **Not for a run-only agent.** An agent whose task is to run what its brief lists (the
+    cheaper model below) still returns its output whole. The orchestrator checks that
+    output for itself.
 - **A finding advances only with a demonstration**: a failing test, a quoted line whose
   own text shows the defect, or a counted query. Undemonstrated, it drops one rank and is
   filed.
