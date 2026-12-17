@@ -146,8 +146,9 @@ Rules that decide the outcome:
     adversaries never share a file.
   - **A fixed shape.**
     - The first line is `verdict: <agent> · <model> · head <sha>`.
-    - Each finding opens with a heading line `### MUST-<n>`, `### SHOULD-<n>` or
-      `### OPTIONAL-<n>`. Nothing else in the file starts that way.
+    - Each finding opens with a heading line that is exactly `### MUST-<n>`,
+      `### SHOULD-<n>` or `### OPTIONAL-<n>`, with nothing after the number. The title goes
+      on the next line. No other line in the file starts with `#` and a rank word.
     - The last line is `end of verdict`.
   - **The summary.** It carries:
     - the counts by rank;
@@ -156,16 +157,25 @@ Rules that decide the outcome:
     - the file's path.
 
     No cap applies to those lines. Anything else is kept to a few lines.
-  - **The check, before the summary is believed.** The orchestrator runs
-    `grep -E '^### (MUST|SHOULD)-[0-9]+$' <file>` and compares the ids it prints with the
-    ids the summary lists, one by one. It also checks the first line's head SHA and the
-    last line. If anything differs, it reads the file in full.
-  - **A file that is missing, cut short, or for an old head is a failed pass**, the fourth
-    kind beside died, timed out and refused. The pass is run again.
+  - **The check, before the summary is believed.** The orchestrator runs two counts:
+    - strict, `grep -E '^### (MUST|SHOULD)-[0-9]+$' <file>`;
+    - loose, `grep -iE '^#+ *(must|should)' <file>`.
+
+    The two counts must be equal. The ids the strict count prints must match the ids the
+    summary lists, one by one. The first line's head must be a prefix of the full head SHA
+    the pack was built from, and the last line must be `end of verdict`. If anything
+    differs, the orchestrator reads the file in full.
+  - **A missing verdict file, or one for an old head, means no verdict was returned.**
+    The report says why, as for the three causes above, and the pass runs again.
+    - A file with no `end of verdict` from a reviewer that spent its hour budget is that
+      reviewer's partial report. It is read in full, never restarted, as the budget rule
+      below says.
+    - A file with no `end of verdict` for any other reason is a dead pass.
   - **Posting.**
     - The comment is made by a script, without reading it into context: a header naming the
       reviewer and the model, then the brief, then the verdict file.
-    - The script cuts private paths from all three, the same way as for briefs.
+    - The script cuts private paths from all three. It replaces the scratchpad, the
+      worktree and the home folder prefixes with `<scratchpad>`, `<worktree>` and `~`.
     - It is posted with `gh pr comment <n> --body-file`.
   - **What the session reads.** It reads only the MUST and SHOULD sections it acts on: the
     ones it fixes on its own branch, or quotes into the fix list on a builder's PR.
