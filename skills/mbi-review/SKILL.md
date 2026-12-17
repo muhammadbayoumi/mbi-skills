@@ -155,6 +155,9 @@ Rules that decide the outcome:
   - W-S6's sixth and seventh owners each stopped after one review round.
   - In each of them, the five full verdicts sat in the orchestrator's context.
 
+  Before acting on a summary, the orchestrator counts the musts and shoulds in the file
+  with a search, not by reading it, and checks those counts against the summary's. If
+  they differ, it reads the file in full. This keeps a summary from dropping a finding.
   This changes where the words are kept, not what the gate checks. Each dimension, each
   rank and each demonstration stays as it is.
 - **A finding advances only with a demonstration**: a failing test, a quoted line whose
