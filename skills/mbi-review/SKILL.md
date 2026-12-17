@@ -135,6 +135,60 @@ Rules that decide the outcome:
   started**. A report that cannot is a **failed pass, not an empty one** — all three read
   as "this dimension found nothing", and a refusal never reaches the runner at all, so
   the dimensions most likely to be blocked are the ones that touch secrets and identity.
+- **A judging agent's full verdict goes to the PR from a file; the session keeps a
+  summary.** The owner asked for this on 2026-12-17 («طبّق الإصلاح»). The evidence is on
+  mbi-skills#132: sessions that owned a PR handed over after one or two steps, with five full
+  verdicts in their context. #638's fourth owner stopped at 156k after one merge and one
+  5-reviewer gate. The rule changes where the words are kept. It does not change what the
+  gate checks: each dimension, rank and demonstration stays as it is.
+  - **One file per agent.** The file is `verdict-<agent>.md` in the review pack, where
+    `<agent>` is the dimension, `adversary-<finding id>`, or `cold-read`. Re-runs and
+    adversaries never share a file.
+  - **A fixed shape.**
+    - The first line is `verdict: <agent> · <model> · head <sha>`.
+    - Each finding opens with a heading line that is exactly `### MUST-<n>`,
+      `### SHOULD-<n>` or `### OPTIONAL-<n>`, with nothing after the number. The title goes
+      on the next line. No other line in the file starts with `#` and a rank word.
+    - The last line is `end of verdict`.
+  - **The summary.** It carries:
+    - the counts by rank;
+    - one line for every MUST and SHOULD, by its id, giving the file and line, the defect
+      and the demonstration;
+    - the file's path.
+
+    No cap applies to those lines. Anything else is kept to a few lines.
+  - **The check, before the summary is believed.** The orchestrator runs two counts:
+    - strict, `grep -E '^### (MUST|SHOULD)-[0-9]+$' <file>`;
+    - loose, `grep -iE '^#+ *(must|should)' <file>`.
+
+    The two counts must be equal. The ids the strict count prints must match the ids the
+    summary lists, one by one. The first line's head must be a prefix of the full head SHA
+    the pack was built from, and the last line must be `end of verdict`. If anything
+    differs, the orchestrator reads the file in full.
+  - **A missing verdict file, or one for an old head, means no verdict was returned.**
+    The report says why, as for the three causes above.
+    - A pass that died or timed out runs again once, and the re-run counts toward the
+      agent ceiling below. If it fails again, the dimension is reported as failed.
+    - A pass refused before it started is not re-run as it was. The report names the
+      refusal, the same way as for the three causes above.
+    - A file with no `end of verdict` from a reviewer that spent its hour budget is that
+      reviewer's partial report. It is read in full, never restarted, as the budget rule
+      below says.
+    - A file with no `end of verdict` for any other reason is a dead pass.
+  - **Posting.**
+    - The comment is made by a script, without reading it into context: a header naming the
+      reviewer and the model, then the brief, then the verdict file.
+    - The script cuts private paths from all three. It replaces the scratchpad, the
+      worktree and the home folder prefixes with `<scratchpad>`, `<worktree>` and `~`.
+    - It is posted with `gh pr comment <n> --body-file`.
+  - **What the session reads.** It reads only the MUST and SHOULD sections it acts on: the
+    ones it fixes on its own branch, or quotes into the fix list on a builder's PR.
+    - Optionals are filed by a script that copies the `### OPTIONAL-` sections into the
+      issue, unread.
+    - A dimension that came back clean needs nothing more than its posted comment.
+  - **Not for a run-only agent.** An agent whose task is to run what its brief lists (the
+    cheaper model below) still returns its output whole. The orchestrator checks that
+    output for itself.
 - **A finding advances only with a demonstration**: a failing test, a quoted line whose
   own text shows the defect, or a counted query. Undemonstrated, it drops one rank and is
   filed.
