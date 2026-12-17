@@ -166,7 +166,11 @@ Rules that decide the outcome:
     the pack was built from, and the last line must be `end of verdict`. If anything
     differs, the orchestrator reads the file in full.
   - **A missing verdict file, or one for an old head, means no verdict was returned.**
-    The report says why, as for the three causes above, and the pass runs again.
+    The report says why, as for the three causes above.
+    - A pass that died or timed out runs again once, and the re-run counts toward the
+      agent ceiling below. If it fails again, the dimension is reported as failed.
+    - A pass refused before it started is not re-run as it was. The report names the
+      refusal, the same way as for the three causes above.
     - A file with no `end of verdict` from a reviewer that spent its hour budget is that
       reviewer's partial report. It is read in full, never restarted, as the budget rule
       below says.
