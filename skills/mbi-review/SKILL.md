@@ -127,7 +127,7 @@ One dimension at a time, stopping after each for their word. Each issue is put t
    ci_base=$(git merge-base "$green" origin/main)
    comm -12 <(git diff --name-only --no-renames "$ci_base" "$green" | sort) \
             <(git diff --name-only --no-renames "$ci_base" origin/main | sort) \
-     | grep -vxF 'RELEASE_NOTES.md'
+     | { grep -vxF 'RELEASE_NOTES.md' || true; }
    ```
 
    Without the first fetch, `origin/main` is as old as the clone's last fetch, and the
@@ -147,7 +147,7 @@ One dimension at a time, stopping after each for their word. Each issue is put t
      count as overlapping. Lines that clash in it are still caught: git refuses the merge
      on a text conflict, and the merge runs CI again on the trunk (step 7). A file of the
      same name anywhere else, or a project's notes file under another name, still counts.
-   - **If `comm` prints nothing,** merge on the existing green, without merging the trunk
+   - **If the block prints nothing,** merge on the existing green, without merging the trunk
      in: `gh pr merge <n> --merge --match-head-commit <the green SHA>` (`--squash` where
      the repository squashes). `--match-head-commit` refuses the merge if a push landed
      after the block above ran.
@@ -158,7 +158,7 @@ One dimension at a time, stopping after each for their word. Each issue is put t
      changes and the other calls. Check that the trunk's tip has a push run:
      `gh run list --branch main --event push --commit "$(git rev-parse origin/main)"
      --json databaseId -q length`. If it prints `0`, the trunk has no guard. Merge the
-     trunk into the head as above, whatever `comm` printed, and say why in the report.
+     trunk into the head as above, whatever the block printed, and say why in the report.
    - **A branch rule that requires an up-to-date head** refuses the merge whatever this
      step finds ("N of N required status checks are expected"). There, too, merge the
      trunk into the head as above. The profile names what else a head behind the trunk
