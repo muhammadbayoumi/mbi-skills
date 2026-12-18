@@ -138,7 +138,7 @@ writing anything. Which skills exist and what they demand is the owner's decisio
 
 ## 4. Release
 
-The owner merges. Then, in the main clone, `git pull --ff-only`, and prove it is live:
+Who merges is section 4 of this repository's `mbi-merge-path` profile. Then, in the main clone, `git pull --ff-only`, and prove it is live:
 
 - the junction still points here — the profile's first command
 - `git -C "$HOME/.claude/skills" rev-parse HEAD` is the merge, so the file a session
