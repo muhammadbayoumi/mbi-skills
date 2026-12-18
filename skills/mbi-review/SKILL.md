@@ -110,16 +110,101 @@ One dimension at a time, stopping after each for their word. Each issue is put t
    did not write.
 5. **Clean means no must fix and no should fix.** An *optional* becomes a recorded issue
    — never a fix in the same PR.
-6. **Merge only a head that contains today's trunk.** Right before merging,
-   `git fetch origin`, then run `git log <head>..origin/main`: without the fetch,
-   `origin/main` is as old as the clone's last fetch, and the check passes on a trunk
-   that has moved. If it prints anything, merge `origin/main` into the head, push, and
-   wait for green on that new SHA, then merge. Other sessions merge all day, and a
-   branch rule that requires an up-to-date head refuses a merge whose required checks
-   ran on a head behind the trunk ("N of N required status checks are expected"); where
-   no such rule exists, this step is the only check. The profile names what else a
-   stale head fails.
-7. **After the merge, read the session's own size before taking the next PR.** The next
+6. **Merge on the green you have, unless the trunk has since changed one of the PR's
+   files.** The owner chose this rule on 2026-12-17 («اوافق», mbi-skills#183). Xadd-in's
+   trunk had taken 73 merges in a day, and a head that had to hold today's trunk kept
+   chasing it. Right before merging, run this block whole, in one Git Bash call, with
+   `green` set to the full SHA step 1 proved green:
+
+   ```bash
+   green=<the SHA step 1 proved green>
+   git fetch origin
+   git fetch origin "+refs/pull/<n>/head:refs/remotes/origin/pr/<n>"
+   head=$(gh pr view <n> --json headRefOid -q .headRefOid)
+   if [ "$head" != "$green" ] || [ "$(git rev-parse origin/pr/<n>)" != "$green" ]; then
+     echo "the head is not the green SHA: back to step 1"; exit 1
+   fi
+   ci_base=$(git merge-base "$green" origin/main)
+   comm -12 <(git diff --name-only --no-renames "$ci_base" "$green" | sort) \
+            <(git diff --name-only --no-renames "$ci_base" origin/main | sort)
+   ```
+
+   Without the first fetch, `origin/main` is as old as the clone's last fetch, and the
+   check passes on a trunk that has moved. A head that is not the green SHA stops the
+   block: a commit pushed after step 1 is untested and unreviewed.
+   - **`ci_base` is the merge base of the head and the trunk:** the newest trunk commit
+     the head holds. The green of step 1 ran on the head, or, on a `pull_request` event,
+     on the head merged with a trunk at least that new. So the second list holds every
+     file the trunk changed that CI may not have tested with the PR. Never use the PR's
+     recorded base SHA instead: it says what the trunk was when the PR was opened, not
+     what the head holds.
+   - **Every path counts:** added, changed and deleted files, and both paths of a rename
+     (`--no-renames`). This holds whatever the file is: code, tests, docs, a workflow or a
+     generated copy. No file is exempt.
+   - **If `comm` prints nothing,** merge on the existing green, without merging the trunk
+     in: `gh pr merge <n> --merge --match-head-commit <the green SHA>` (`--squash` where
+     the repository squashes). `--match-head-commit` refuses the merge if a push landed
+     after the block above ran.
+   - **If it prints any file,** merge `origin/main` into the head, push, wait for green
+     on the new SHA, and run this step again on it.
+   - **This path is open only where the trunk runs CI on every push.** Step 7 catches what
+     no file list can: a clash between files that do not overlap, such as an API one side
+     changes and the other calls. Check that the trunk's tip has a push run:
+     `gh run list --branch main --event push --commit "$(git rev-parse origin/main)"
+     --json databaseId -q length`. If it prints `0`, the trunk has no guard. Merge the
+     trunk into the head as above, whatever `comm` printed, and say why in the report.
+   - **A branch rule that requires an up-to-date head** refuses the merge whatever this
+     step finds ("N of N required status checks are expected"). There, too, merge the
+     trunk into the head as above. The profile names what else a head behind the trunk
+     fails.
+7. **After every merge, wait for CI on the trunk's merge commit. If it is red, revert
+   your own merge at once.** Each Bash call starts a fresh shell, so this block sets
+   every name it uses. Run it whole:
+
+   ```bash
+   merge=$(gh pr view <n> --json mergeCommit -q .mergeCommit.oid)
+   head=$(gh pr view <n> --json headRefOid -q .headRefOid)
+   git fetch origin
+   ci_base=$(git merge-base "$head" "$merge^1")
+   echo "merge $merge  ci_base $ci_base"
+   gh run list --commit "$merge" --event push --json databaseId,name,status,conclusion
+   ```
+
+   Wait on each run as the rule on waiting below says:
+   `timeout 3600 gh run watch <id> --exit-status`, in the background.
+   - **Every run green:** the merge stands.
+   - **A run cancelled,** for example by a newer push in the same concurrency group:
+     do not re-run it first, because a re-run in that group cancels the newer merge's
+     run in turn. Wait for the same workflow's run on the newest trunk commit that holds
+     yours (`git merge-base --is-ancestor "$merge" <its sha>`). Its green covers your
+     merge. If it ends red or cancelled, `gh run rerun <your run's id>` and decide on that
+     run.
+   - **No run after 10 minutes** (this rule's own figure; a push run is usually listed
+     within seconds): the guard did not run. File that as an issue and say so in the
+     report.
+   - **A run red:** revert before doing anything else, whatever ran red before yours.
+     The owner's words are "reverts its own merge at once", with no exception:
+
+     ```bash
+     git fetch origin
+     git switch --detach origin/main
+     git revert --no-edit -m 1 <merge>   # no -m 1 where <merge> has one parent (squash)
+     git push origin HEAD:main
+     ```
+
+     Push the revert straight to the trunk. A revert PR would wait for its own CI while
+     every other head is tested against a red trunk. If a branch rule refuses the push,
+     open the revert as a PR and merge it as soon as it is green. If the push is refused
+     because the trunk moved, `git rebase origin/main` and push again. If the revert
+     conflicts, because a later merge builds on yours, do not force it: put it to the
+     owner, naming both PRs. Then file the red run as an issue. Give the run's link, the
+     failing job and test, your PR, and the merges the red commit holds that your PR's
+     green did not: `git log --oneline <ci_base>..<merge>^1`, with the two SHAs the block
+     above printed. The PR comes back as a new PR that reverts the revert, and passes
+     this gate again.
+   The guard is part of the merge. A session that hands over before it ends puts the
+   merge commit and its runs in the handover, and the next session finishes the guard.
+8. **After the merge, read the session's own size before taking the next PR.** The next
    one is merged here only if it needs what this conversation holds — the parts of one
    stack do — and never above about 200k: there the session hands over, as `mbi-record`
    sets out under *The session's own size*, and the next merge starts fresh. Counted on
@@ -198,7 +283,7 @@ Rules that decide the outcome:
   otherwise run one bounded wait in the background — `timeout 3600 gh pr checks <n>
   --watch` (Git Bash) — and let its exit wake the session. The wait only wakes it: the
   green is still read by head SHA, as step 1 says. Above about 200k a session waits on
-  nothing, and hands over first (step 7).
+  nothing, and hands over first (step 8).
 - **Review a part of a stack where it will run.** A part that nothing loads yet — a
   renderer, a stylesheet, a module the next part wires in — passes every test at its own
   head, because no test reaches it. Its reviewers also run their probes against the top
