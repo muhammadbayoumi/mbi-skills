@@ -31,8 +31,8 @@ owner was asked about moving it into an organization, the record of that answer.
 ## 2. The path the owner chose
 
 *Merge queue, the no-overlap rule, or no rule at all, with the record where the owner chose
-it, quoted. For a queue, the ruleset's settings: merge method, build concurrency, group
-sizes, "only merge non-failing", timeout. For branch protection without a queue, which
+it, quoted. For a queue, the value of each ruleset option the skill lists under "Branch
+protection: the owner's action". For branch protection without a queue, which
 check it requires, and that "require branches to be up to date" is off.*
 
 ## 3. The CI a merge waits on
