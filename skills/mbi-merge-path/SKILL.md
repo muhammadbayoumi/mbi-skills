@@ -152,8 +152,11 @@ through `mbi-ask`.
 ## Moving a repository to get a queue
 
 Creating an organization and transferring a repository are the owner's own actions,
-never a session's. A session studies the move and puts it to the owner. Xadd-in#743 is the
-worked example: the facts, the inventory, the steps, the rollback, and the owner's answer.
+never a session's. A session studies the move and puts it to the owner. The study saved
+for Xadd-in is the worked example, and the path a project follows when it can have a
+queue: Xadd-in#743, with its page under `docs/process/pages/2026-12-17-merge-queue-plan/`
+in that repository. It holds the facts, the inventory, the steps, the rollback, the
+measure that decides the move, and the owner's answer.
 The checks, from
 [Transferring a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository)
 unless another source is named:
