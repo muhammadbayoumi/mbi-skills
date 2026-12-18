@@ -126,7 +126,8 @@ One dimension at a time, stopping after each for their word. Each issue is put t
    fi
    ci_base=$(git merge-base "$green" origin/main)
    comm -12 <(git diff --name-only --no-renames "$ci_base" "$green" | sort) \
-            <(git diff --name-only --no-renames "$ci_base" origin/main | sort)
+            <(git diff --name-only --no-renames "$ci_base" origin/main | sort) \
+     | { grep -vxF 'RELEASE_NOTES.md' || true; }
    ```
 
    Without the first fetch, `origin/main` is as old as the clone's last fetch, and the
@@ -140,8 +141,13 @@ One dimension at a time, stopping after each for their word. Each issue is put t
      what the head holds.
    - **Every path counts:** added, changed and deleted files, and both paths of a rename
      (`--no-renames`). This holds whatever the file is: code, tests, docs, a workflow or a
-     generated copy. No file is exempt.
-   - **If `comm` prints nothing,** merge on the existing green, without merging the trunk
+     generated copy. One file is exempt: `RELEASE_NOTES.md` at the repository's root
+     (the owner, 2026-12-17, «استثنِ RELEASE_NOTES», mbi-skills#185). Nearly every PR a
+     user sees adds a line to it, so without the exemption nearly every such PR would
+     count as overlapping. Lines that clash in it are still caught: git refuses the merge
+     on a text conflict, and the merge runs CI again on the trunk (step 7). A file of the
+     same name anywhere else, or a project's notes file under another name, still counts.
+   - **If the block prints nothing,** merge on the existing green, without merging the trunk
      in: `gh pr merge <n> --merge --match-head-commit <the green SHA>` (`--squash` where
      the repository squashes). `--match-head-commit` refuses the merge if a push landed
      after the block above ran.
@@ -152,7 +158,7 @@ One dimension at a time, stopping after each for their word. Each issue is put t
      changes and the other calls. Check that the trunk's tip has a push run:
      `gh run list --branch main --event push --commit "$(git rev-parse origin/main)"
      --json databaseId -q length`. If it prints `0`, the trunk has no guard. Merge the
-     trunk into the head as above, whatever `comm` printed, and say why in the report.
+     trunk into the head as above, whatever the block printed, and say why in the report.
    - **A branch rule that requires an up-to-date head** refuses the merge whatever this
      step finds ("N of N required status checks are expected"). There, too, merge the
      trunk into the head as above. The profile names what else a head behind the trunk
