@@ -147,9 +147,12 @@ need a larger context:
   Its handover names the plan, the merged PR and the next part; with no branch yet, it is
   titled `HANDOVER <date> · no branch yet: <the next part>`. The owner's words, 2026-12-14:
   «أنهِ الـ PR رقم 330 ثم أغلق الجلسة. أي مهمة بعده في جلسة جديدة».
-- **At about 300k, the session decides: compact or hand over.** It hands over when the
-  next step needs nothing only this conversation holds, and compacts and goes on when it
-  does. Either way the record is current first. The owner raised the limit from about
+- **At the first stopping point after about 300k, the session decides: compact or hand
+  over.** It hands over when the next step needs nothing only this conversation holds,
+  and compacts and goes on when it does. Either way the record is current first. A
+  session cannot compact itself: only the user types `/compact`. So to compact, it asks
+  the owner in one line to type `/compact`, and stops until they do; if they choose
+  otherwise, it hands over. The owner raised the limit from about
   200k on 2026-12-17, to have fewer sessions: «ارفع الحد بحيث ننقلل عدد الجلسات يصل الى
   300 الف وفى هذه المرحلحة نحدد هل نعمل COMPACT ولا ننقل الشغل»
   (muhammadbayoumi/mbi-skills#132).
@@ -165,12 +168,12 @@ desktop app, less on extra usage — hands over before it goes on:** the first t
 the cache lapses writes the whole context again, which costs many times what reading it
 does.
 
-**The decision at about 300k is taken at a stopping point** (a step ended, a push, a
-posted review), so the context never fills to a compaction the session did not choose.
+**The decision is taken at the first stopping point after about 300k** (a step ended, a
+push, a posted review), so the context never fills to a compaction the session did not choose.
 A compaction costs a full pass over the context, keeps a summary the session did not
 write, and the session then reads again what it lost; a handover keeps every decision in
-the record. So a session compacts only with the record current, and says so on the issue
-it owns before it does. Measured on 2026-12-14 (#132): 37 compactions
+the record. So a session compacts only with the record current, and says so first on the
+issue it owns, or, owning none, to the owner. Measured on 2026-12-14 (#132): 37 compactions
 in one day, and a call above 250k cost 2.5 times one at 100k.
 
 **One live session owns an issue.** The owner set this on 2026-12-14
