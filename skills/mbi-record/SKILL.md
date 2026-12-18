@@ -147,26 +147,33 @@ need a larger context:
   Its handover names the plan, the merged PR and the next part; with no branch yet, it is
   titled `HANDOVER <date> · no branch yet: <the next part>`. The owner's words, 2026-12-14:
   «أنهِ الـ PR رقم 330 ثم أغلق الجلسة. أي مهمة بعده في جلسة جديدة».
-- **Above about 200k, and the next step needs nothing only this conversation holds:**
-  hand over.
+- **At the first stopping point after about 300k, the session decides: compact or hand
+  over.** It hands over when the next step needs nothing only this conversation holds,
+  and compacts and goes on when it does. Either way the record is current first. A
+  session cannot compact itself: only the user types `/compact`. So to compact, it asks
+  the owner in one line to type `/compact`, and stops until they do; if they choose
+  otherwise, it hands over. The owner raised the limit from about
+  200k on 2026-12-17, to have fewer sessions: «ارفع الحد بحيث ننقلل عدد الجلسات يصل الى
+  300 الف وفى هذه المرحلحة نحدد هل نعمل COMPACT ولا ننقل الشغل»
+  (muhammadbayoumi/mbi-skills#132).
 - **A hard piece that does need it** — a diagnosis half-way through, a design whose
   decisions are still being made with the owner — goes on here, once every decision so
   far is in the record word for word, so that a compaction loses nothing the record
   lacks.
 
-**Above about 200k, whatever the topic, the session starts no new piece of work and waits
+**Above about 300k, whatever the topic, the session starts no new piece of work and waits
 on nothing** — not CI, a run or another session. The waiting goes to a fresh session.
 **A session that size left idle longer than the prompt cache lasts — an hour in the
 desktop app, less on extra usage — hands over before it goes on:** the first turn after
 the cache lapses writes the whole context again, which costs many times what reading it
 does.
 
-**A session hands over before a compaction, never through one.** The handover at about
-200k comes at the next stopping point (a step ended, a push, a posted review), so the
-context never fills to a compaction. A compaction costs a full pass over the context, keeps
-a summary the session did not choose, and the session then reads again what it lost; a
-handover keeps every decision in the record. Only a hard piece the list above keeps here
-goes on toward one, with the record current. Measured on 2026-12-14 (#132): 37 compactions
+**The decision is taken at the first stopping point after about 300k** (a step ended, a
+push, a posted review), so the context never fills to a compaction the session did not choose.
+A compaction costs a full pass over the context, keeps a summary the session did not
+write, and the session then reads again what it lost; a handover keeps every decision in
+the record. So a session compacts only with the record current, and says so first on the
+issue it owns, or, owning none, to the owner. Measured on 2026-12-14 (#132): 37 compactions
 in one day, and a call above 250k cost 2.5 times one at 100k.
 
 **One live session owns an issue.** The owner set this on 2026-12-14
