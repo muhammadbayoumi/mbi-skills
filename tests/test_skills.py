@@ -125,12 +125,22 @@ def test_a_skill_that_reads_a_profile_ships_its_template(skill: pathlib.Path):
         f"template, so a citation in it is false in all of them")
 
 
-def test_this_repository_s_own_profile_follows_the_template():
-    """THE ONE PROFILE THIS SUITE CAN SEE. Every other profile lives in its own project,
-    where the sweep compares it; this repository is reviewed by `mbi-review` too, so its
-    profile's numbered headings are held here to the template's, word for word."""
-    own = ROOT / ".claude" / "mbi-review-profile.md"
-    template = ROOT / "skills" / "mbi-review" / TEMPLATE
+OWN_PROFILES = sorted((ROOT / ".claude").glob("*-profile.md"))
+
+
+def test_the_own_profile_guard_sees_this_repository_s_profiles():
+    assert len(OWN_PROFILES) >= 2, (
+        f"found {len(OWN_PROFILES)} `.claude/*-profile.md`; this repository keeps one for "
+        f"`mbi-review` and one for `mbi-merge-path`, and an empty list would pass silently")
+
+
+@pytest.mark.parametrize("own", OWN_PROFILES, ids=lambda p: p.name)
+def test_this_repository_s_own_profile_follows_the_template(own: pathlib.Path):
+    """THE PROFILES THIS SUITE CAN SEE. Every other profile lives in its own project,
+    where the sweep compares it; this repository follows its own skills too, so each of
+    its profiles' numbered headings is held here to its template's, word for word."""
+    template = ROOT / "skills" / own.name[: -len("-profile.md")] / TEMPLATE
+    assert template.is_file(), f"{own.relative_to(ROOT)} has no `{TEMPLATE}` to follow"
     assert SECTION.findall(own.read_text(encoding="utf-8")) == SECTION.findall(
         template.read_text(encoding="utf-8")), (
         f"the numbered headings of {own.relative_to(ROOT)} differ from "

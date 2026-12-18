@@ -171,9 +171,7 @@ When the owner asks for it («راجع PR <N>»):
 3. **The summary opens with the counts and the SHA,** like "must fix 1 · should fix 2 at
    `<sha>`", and ends with the block below.
 4. **Clean is `mbi-review`'s: no must fix and no should fix.** The summary then says "Clean
-   at `<sha>`". Who merges comes from section 4 of the project's merge-path profile
-   (`mbi-merge-path`). Where it names no one, the owner is told it is ready for their merge, and Claude merges only
-   on their word.
+   at `<sha>`". Who merges is `mbi-merge-path`'s *Who merges, and when*.
 
 The block that ends a review that is not clean:
 

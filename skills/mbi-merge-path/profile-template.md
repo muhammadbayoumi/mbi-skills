@@ -46,8 +46,8 @@ trunk fails here is the `mbi-review` profile's, and is pointed to, not restated.
 
 *Who merges a pull request that passed the gate: the owning session, the owner, or the
 session that reviews a builder's work. Whether it merges without waiting for the owner's
-word, with the owner's rule quoted from the record. Where no one is named, the owner
-merges.*
+word, with the owner's rule quoted from the record. Where no one is named, the skill's
+*Who merges, and when* applies.*
 
 ## 5. Releases
 

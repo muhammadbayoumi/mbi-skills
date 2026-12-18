@@ -29,9 +29,8 @@ in under a minute) and no concurrency group.
 clean and CI is green on its head SHA. The owner's words, 2026-12-14:
 «كمل مع الاخذ فى الاعتبار البناء ل GLM والمراجعة والدمك لك».
 
-**Any other pull request:** no rule is recorded for this repository, so the owner merges,
-unless the owner, or the coordinator session the owner gave the final word between
-sessions, tells the owning session to merge it on its issue or in its brief.
+**Any other pull request:** no rule is recorded for this repository, so the owner merges
+(mbi-skills#194).
 
 ## 5. Releases
 

@@ -25,21 +25,22 @@ the trunk had moved again. One PR needed three tries. The owner approved a diffe
    except the guard's revert in step 5.
 2. **CI runs on the pull request.** On a docs-only change it skips the code suite, and the
    required check still reports success. See *The CI a merge waits on*.
-3. **The gate.** `mbi-review`, its steps 1 to 5, ending clean.
+3. **The gate.** `mbi-review`'s merge gate, steps 0 to 5, ending clean.
 4. **The merge.** One of these, as the profile says:
-   - **Through GitHub's merge queue, where the repository has one.** `gh pr merge <n>`
-     adds a pull request whose checks passed to the queue. If its checks have not passed
-     yet, it turns on auto-merge instead ([gh pr merge](https://cli.github.com/manual/gh_pr_merge)).
-     The queue tests each pull request on top of the trunk and on top of the entries ahead
-     of it, then merges it. That replaces `mbi-review`'s step 6. Never pass `--admin`: it
-     bypasses the queue.
+   - **Through GitHub's merge queue, where the repository has one.** Step 6's head check
+     still runs first: the head must be the green SHA the gate reviewed. Then
+     `gh pr merge <n> --match-head-commit <the green SHA>` adds that SHA to the queue
+     ([gh pr merge](https://cli.github.com/manual/gh_pr_merge)). The queue tests each pull
+     request on top of the trunk and on top of the entries ahead of it, then merges it, so
+     it replaces only step 6's overlap list. Never pass `--admin`, which bypasses the
+     queue, and never `--auto` on a head the gate has not passed.
    - **Where there is no queue,** `mbi-review`'s step 6, the no-overlap rule: merge on the
      green you have, unless the trunk has since changed one of the PR's files. Its
      commands and its cases are there, and are not repeated here.
 5. **The guard.** `mbi-review`'s step 7: wait for CI on the trunk's merge commit, and if it
    is red, revert your own merge. With a queue, the guard should find green, because the
    queue already tested that exact commit. Red there means a flaky test or a push that
-   bypassed the queue, and it is filed.
+   bypassed the queue, and it is filed. Then step 8, the session's own size.
 6. **No release.** A merge never releases. See *Releases are not merges*.
 
 **Who merges, and when,** is the profile's section 4, and nowhere else: `mbi-delegate`
@@ -77,24 +78,34 @@ GitHub's documentation:
   a job skipped by an `if:` condition reports success
   ([Troubleshooting required status checks](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)).
   So the first job lists the changed files and sets an output saying whether any of them
-  is code. The suite runs with `if:` on that output. Each event has its own range:
+  is code. The suite runs with `if:` on that output. `actions/checkout` fetches one commit
+  by default, so each event names the commits it compares, and the job fetches them:
 
-  | Event | Range |
-  |---|---|
-  | `pull_request` | `github.event.pull_request.base.sha...github.event.pull_request.head.sha` (three dots: from the merge base) |
-  | `push` | `github.event.before..github.event.after` |
-  | `merge_group` | `github.event.merge_group.base_sha..github.event.merge_group.head_sha` |
+  | Event | Compare | Fetch |
+  |---|---|---|
+  | `pull_request` | `HEAD^1` with `HEAD`: GitHub checks out the PR merged into the trunk, whose first parent is the trunk | `fetch-depth: 2` |
+  | `push` | `github.event.before` with `github.event.after` | `git fetch --depth=1 origin <before>` |
+  | `merge_group` | `github.event.merge_group.base_sha` with `github.event.merge_group.head_sha` | `git fetch --depth=1 origin <base_sha>` |
 
-  When the range cannot be read, for example a `before` of all zeros on a new branch, the
-  suite runs in full. The profile names which files count as docs, and the tests that
+  The list is `git diff --name-only <first> <second>`. When it cannot be read, for example
+  a `before` of all zeros on a new branch, the suite runs in full and the job prints a
+  warning saying so. The profile names which files count as docs, and the tests that
   cover docs, which run either way.
 - **Require one gate job, not every job.** A job whose `needs` failed is skipped, and a
   skipped job "may not block merging" (same troubleshooting page). The required check is
-  therefore a last job that runs with `if: always()`. It fails when any job it needs failed
-  or was cancelled. It passes when they passed or were skipped on purpose.
-- **Concurrency.** Cancel superseded runs on pull requests only:
-  `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`. Every merge commit on
-  the trunk keeps its own run, because the guard in step 5 reads it.
+  therefore a last job that runs with `if: always()` and lists every other job in `needs`,
+  the changed-files job included, because `needs` holds only direct dependencies
+  ([Contexts reference](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#needs-context)).
+  It fails when any of them failed or was cancelled, and whenever the changed-files job did
+  not succeed. A skipped suite passes only when the changed-files job succeeded and said
+  docs-only.
+- **Concurrency.** Every merge commit on the trunk keeps its own run, because the guard in
+  step 5 reads it. Turning `cancel-in-progress` off is not enough: in one shared group,
+  a pending run is still dropped when a newer one queues (Xadd-in#742). So a pull request
+  shares a group by its ref and cancels its superseded runs, and every other event gets a
+  group of its own, keyed by its SHA:
+  `group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}` and
+  `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`.
 
 ## Branch protection: the owner's action
 
@@ -102,11 +113,15 @@ A session never changes repository settings, branch protection or rulesets. It w
 settings out for the owner and asks with `mbi-ask`: the recommended option first, and
 "do nothing" among the options.
 
-- **With a queue:** a ruleset on the trunk that requires a pull request, requires the gate
-  check, and requires a merge queue. Its options are the merge method, the build
-  concurrency, the minimum and maximum group size, "only merge non-failing pull requests",
-  and the status check timeout (same page). A queue cannot be required by a rule whose
-  branch pattern uses `*` (same page).
+- **With a queue:** a repository-level ruleset on the trunk that requires a pull request,
+  requires the gate check, and requires a merge queue. "Require merge queue" is not
+  available in a ruleset created at the organization level. Its options are the merge
+  method, the build concurrency, the minimum and maximum group size, the wait time to meet
+  the minimum group size, "Require all queue entries to pass required checks", and the
+  status check timeout
+  ([Available rules for rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-merge-queue)).
+  With a branch protection rule instead, a queue cannot be required where the branch
+  pattern uses `*` ([Managing a merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)).
 - **Without a queue:** a rule on the trunk that requires the gate check, **without**
   "require branches to be up to date". That setting brings back the chase this skill
   exists to end: it refuses a merge whose checks ran on a head behind the trunk, which is
@@ -128,9 +143,9 @@ The owner's rule, 2026-12-14 (Xadd-in#358): «خلى الاصدارات لجلس
 - **A pull request that changes what users see** adds its line, written for users, under
   the `## Unreleased` heading of the release notes the profile names. It adds the heading
   if it is missing. An unfinished feature merges hidden. Where there is no queue, that
-  shared line would make two such pull requests overlap, so `mbi-review`'s step 6 exempts
-  `RELEASE_NOTES.md` at the repository's root (mbi-skills#185). Release notes kept under
-  another name or path have no exemption, so a new project names its notes that.
+  shared line would make two such pull requests overlap, so a new project names its
+  release notes as the one file `mbi-review`'s step 6 exempts from its overlap list
+  (mbi-skills#185).
 
 ## The first day
 
@@ -143,7 +158,9 @@ through `mbi-ask`.
    request after its skeleton.
 3. **Put branch protection to the owner** as *Branch protection: the owner's action* says.
    Where the repository is on a user account, "move it into an organization" is among the
-   options, with what the move changes.
+   options, with what the move changes. In the same `mbi-ask`, ask who merges a pull
+   request once the gate is clean, and whether without waiting for the owner's word, and
+   which session cuts releases. Those answers are the profile's sections 4 and 5.
 4. **Write `.claude/mbi-merge-path-profile.md`** from the template, with the owner's
    answers. Also write the project's `mbi-review` profile, whose section on the merge
    names what else a head behind the trunk fails.
@@ -169,6 +186,10 @@ unless another source is named:
   redirect. The documentation does not say whether `raw.githubusercontent.com` URLs or
   repository-level self-hosted runners survive, so they are checked after the move. A
   shipped product that reads raw URLs from a repository keeps that repository where it is.
+  And GitHub "permanently retires the owner name and repository name combination" of a
+  repository that "had more than 100 clones or more than 100 uses of GitHub Actions in the
+  week prior to the transfer" (same page), so a busy repository's old name cannot be
+  created again.
 - **Breaks until the owner acts:** a new organization has OAuth app access restrictions
   "enabled by default"
   ([About OAuth app access restrictions](https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions)).
@@ -178,8 +199,9 @@ unless another source is named:
   `raw.githubusercontent.com/`, `api.github.com/repos/`, `<owner>.github.io`). Check its
   workflows, secrets, runners, open pull requests, the clones on every machine, and the
   other repositories that point at it.
-- **Rollback:** turning off "Require merge queue" is immediate. A transfer back restores
-  the old address.
+- **Rollback:** turning off "Require merge queue" is immediate. A transfer back is the
+  undo of the move, but the page does not say it restores a retired name, so until it is
+  tested the move is one-way for the old address, and links rely on the redirect.
 
 ## What this skill does not do
 
