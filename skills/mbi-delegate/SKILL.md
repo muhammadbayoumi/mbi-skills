@@ -13,8 +13,8 @@ outside; that is `mbi-handoff`, which this skill shares its issue and its review
 - **The builder** builds one task at a time, in a worktree of its own, and never touches
   GitHub. The launcher reads the task, pushes the builder's commits, opens the PR, and
   posts the builder's answers.
-- **The owner** decides. Who merges comes from the project's review profile, and where
-  it names no one, the owner merges.
+- **The owner** decides. Who merges comes from section 4 of the project's merge-path
+  profile (`mbi-merge-path`), and where it names no one, the owner merges.
 
 ## 1. Before the first run
 
@@ -132,8 +132,8 @@ had written, and `mbi-handoff` now has a rule for each.
   built with. It reads each comment posted since its last answered round, and the launcher
   posts its answers on the PR. A round that pushed nothing leaves the review for the next
   one, and that round's own post comes along as context.
-- **Clean:** who merges comes from the project's review profile. Where the profile names
-  no one, tell the owner it is ready for their merge, and Claude merges only on their
+- **Clean:** who merges comes from section 4 of the project's merge-path profile. Where
+  it names no one, tell the owner it is ready for their merge, and Claude merges only on their
   word. Either way, put the PR on the builder's log, as `mbi-handoff` says.
 - **Three rounds that end not clean go back to the owner,** and the PR goes on the
   builder's log, as `mbi-handoff` says.

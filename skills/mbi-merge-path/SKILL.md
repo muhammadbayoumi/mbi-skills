@@ -42,9 +42,9 @@ the trunk had moved again. One PR needed three tries. The owner approved a diffe
    bypassed the queue, and it is filed.
 6. **No release.** A merge never releases. See *Releases are not merges*.
 
-**Who merges, and when,** is the profile's section 4. Where the profile is silent, the
-owner merges, and a session tells the owner when a pull request is ready, as
-`mbi-delegate` and `mbi-handoff` already say.
+**Who merges, and when,** is the profile's section 4, and nowhere else: `mbi-delegate`
+and `mbi-handoff` read it there (mbi-skills#186). Where the profile is silent, or there is
+none, the owner merges, and a session tells the owner when a pull request is ready.
 
 ## Which path a repository can have
 
@@ -128,8 +128,9 @@ The owner's rule, 2026-12-14 (Xadd-in#358): «خلى الاصدارات لجلس
 - **A pull request that changes what users see** adds its line, written for users, under
   the `## Unreleased` heading of the release notes the profile names. It adds the heading
   if it is missing. An unfinished feature merges hidden. Where there is no queue, that
-  shared line makes two such pull requests overlap under `mbi-review`'s step 6. Whether
-  the profile may exempt it is the owner's choice, open on mbi-skills#185.
+  shared line would make two such pull requests overlap, so `mbi-review`'s step 6 exempts
+  `RELEASE_NOTES.md` at the repository's root (mbi-skills#185). Release notes kept under
+  another name or path have no exemption, so a new project names its notes that.
 
 ## The first day
 
