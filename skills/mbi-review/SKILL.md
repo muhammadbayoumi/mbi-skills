@@ -121,8 +121,8 @@ One dimension at a time, stopping after each for their word. Each issue is put t
    stale head fails.
 7. **After the merge, read the session's own size before taking the next PR.** The next
    one is merged here only if it needs what this conversation holds — the parts of one
-   stack do — and never above about 200k: there the session hands over, as `mbi-record`
-   sets out under *The session's own size*, and the next merge starts fresh. Counted on
+   stack do — and never above about 300k: there the session compacts or hands over, as
+   `mbi-record` sets out under *The session's own size*. Counted on
    2026-12-13: one session that merged PR after PR ran 3,061 turns, its context reached
    966k, and it spent 1.33 billion tokens.
 
@@ -197,8 +197,8 @@ Rules that decide the outcome:
   in one merging session. Where the app watches the PR and wakes the session, let it;
   otherwise run one bounded wait in the background — `timeout 3600 gh pr checks <n>
   --watch` (Git Bash) — and let its exit wake the session. The wait only wakes it: the
-  green is still read by head SHA, as step 1 says. Above about 200k a session waits on
-  nothing, and hands over first (step 7).
+  green is still read by head SHA, as step 1 says. Above about 300k a session waits on
+  nothing, and decides first (step 7).
 - **Review a part of a stack where it will run.** A part that nothing loads yet — a
   renderer, a stylesheet, a module the next part wires in — passes every test at its own
   head, because no test reaches it. Its reviewers also run their probes against the top
