@@ -127,7 +127,9 @@ The owner's rule, 2026-12-14 (Xadd-in#358): «خلى الاصدارات لجلس
   trunk.**
 - **A pull request that changes what users see** adds its line, written for users, under
   the `## Unreleased` heading of the release notes the profile names. It adds the heading
-  if it is missing. An unfinished feature merges hidden.
+  if it is missing. An unfinished feature merges hidden. Where there is no queue, that
+  shared line makes two such pull requests overlap under `mbi-review`'s step 6. Whether
+  the profile may exempt it is the owner's choice, open on mbi-skills#185.
 
 ## The first day
 
