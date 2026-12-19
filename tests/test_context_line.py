@@ -66,6 +66,13 @@ def test_a_compaction_starts_the_count_again(tmp_path):
     assert run(tmp_path, transcript(tmp_path, call(305_000))) is not None
 
 
+def test_a_compaction_from_a_low_warning_warns_again(tmp_path):
+    # warned at 301k, compacted to 40k, back to 310k: under 301k + STEP, yet a new crossing
+    assert run(tmp_path, transcript(tmp_path, call(301_000))) is not None
+    assert run(tmp_path, transcript(tmp_path, call(40_000))) is None
+    assert run(tmp_path, transcript(tmp_path, call(310_000))) is not None
+
+
 def test_sessions_are_counted_apart(tmp_path):
     p = transcript(tmp_path, call(310_000))
     assert run(tmp_path, p, session="a") is not None

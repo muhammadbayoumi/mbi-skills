@@ -65,9 +65,16 @@ def state_file(session_id: str) -> str:
     return os.path.join(STATE_DIR, re.sub(r"[^A-Za-z0-9_-]", "_", session_id) + ".json")
 
 
+def forget(session_id: str) -> None:
+    try:
+        os.remove(state_file(session_id))
+    except OSError:
+        pass
+
+
 def should_warn(session_id: str, ctx: int) -> bool:
     """True the first time past the line, then every STEP of growth. A drop below the
-    last warning (a compaction) starts the count again."""
+    last warning starts the count again; a drop below the line clears it (main)."""
     path = state_file(session_id)
     last = None
     try:
@@ -107,7 +114,12 @@ def main() -> int:
     if not path or not session or not os.path.isfile(path):
         return 0
     ctx = last_context(path)
-    if ctx is None or ctx < LINE or not should_warn(str(session), ctx):
+    if ctx is None:
+        return 0
+    if ctx < LINE:
+        forget(str(session))  # below the line again (a compaction): the next crossing warns
+        return 0
+    if not should_warn(str(session), ctx):
         return 0
     to_model, to_owner = message(ctx)
     print(json.dumps({
