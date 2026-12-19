@@ -176,6 +176,15 @@ the record. So a session compacts only with the record current, and says so firs
 issue it owns, or, owning none, to the owner. Measured on 2026-12-14 (#132): 37 compactions
 in one day, and a call above 250k cost 2.5 times one at 100k.
 
+**A session does not see its context grow inside a turn, so a hook tells it.**
+`tools/context_line.py`, installed in the user's settings, reads the last call's context
+after each tool call and each prompt. Past about 300k it tells the session once, and again
+every 25k. That message is the first stopping point's signal: the session finishes the
+step it is in, then hands over or asks for `/compact`, as above. Measured on 2026-12-18 and
+12-19 before the hook existed (#198): no session stopped at 300k, and all 23 compactions
+were the automatic one, at a median of 368k. The owner's choice, 2026-12-19: «طبّق الخيار
+الموصى به في #198».
+
 **One live session owns an issue.** The owner set this on 2026-12-14
 (muhammadbayoumi/mbi-skills#142): «جلسة حية واحدة لكل issue (مُوصى به)».
 - **Taking an issue:** the session writes on it `Owner: <session title> (local_…)`. Before

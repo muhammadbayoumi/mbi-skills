@@ -140,6 +140,13 @@ shared skill and the project's profile are both merged and the junction is live,
 project loses the skill in between. The same change points any guard of the project's
 that names the copy at the profile instead.
 
+## The context-line hook
+
+`tools/context_line.py` tells a session its context once it is past about 300k (#198), as
+`mbi-record` says. It runs from the user's settings on `PostToolUse` and
+`UserPromptSubmit`, as `python "<this clone>/tools/context_line.py"`. It never blocks, and
+on anything it cannot read it prints nothing. `tests/test_context_line.py` covers it.
+
 ## The guards
 
 `tests/test_skills.py`, run by CI on every push and pull request, over the shared skills
