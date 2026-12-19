@@ -51,13 +51,19 @@ def last_context(path: str) -> int | None:
             o = json.loads(line)
         except ValueError:
             continue  # the first line of the tail may be cut
-        if o.get("type") != "assistant" or o.get("isSidechain"):
+        if not isinstance(o, dict) or o.get("type") != "assistant" or o.get("isSidechain"):
             continue
-        u = (o.get("message") or {}).get("usage") or {}
-        if not u:
+        m = o.get("message")
+        u = m.get("usage") if isinstance(m, dict) else None
+        if not isinstance(u, dict):
             continue
-        return (int(u.get("input_tokens") or 0) + int(u.get("cache_creation_input_tokens") or 0)
-                + int(u.get("cache_read_input_tokens") or 0))
+        try:
+            ctx = (int(u.get("input_tokens") or 0) + int(u.get("cache_creation_input_tokens") or 0)
+                   + int(u.get("cache_read_input_tokens") or 0))
+        except (TypeError, ValueError):
+            continue
+        if ctx:  # an interrupt or API error writes a "<synthetic>" call with all-zero usage
+            return ctx
     return None
 
 

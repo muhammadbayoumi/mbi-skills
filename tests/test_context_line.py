@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools" / "context_line.py"
 
 
-def call(ctx, sidechain=False, cut=False):
+def call(ctx, sidechain=False):
     usage = {"input_tokens": 10, "cache_creation_input_tokens": 1000, "cache_read_input_tokens": ctx - 1010}
     line = {"type": "assistant", "isSidechain": sidechain, "message": {"id": "m", "usage": usage}}
     return json.dumps(line)
@@ -73,6 +73,37 @@ def test_a_compaction_from_a_low_warning_warns_again(tmp_path):
     assert run(tmp_path, transcript(tmp_path, call(310_000))) is not None
 
 
+def test_the_same_reading_twice_warns_once(tmp_path):
+    # parallel tool calls at the crossing all read the same last call
+    p = transcript(tmp_path, call(310_000))
+    assert run(tmp_path, p) is not None
+    assert run(tmp_path, p) is None
+
+
+def test_a_synthetic_zero_call_is_skipped(tmp_path):
+    # an interrupt writes an assistant line with all-zero usage; it must not clear the state
+    zero = json.dumps({"type": "assistant", "message": {"model": "<synthetic>", "usage": {
+        "input_tokens": 0, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}}})
+    assert run(tmp_path, transcript(tmp_path, call(350_000))) is not None
+    assert run(tmp_path, transcript(tmp_path, call(350_000), zero)) is None
+    assert run(tmp_path, transcript(tmp_path, call(355_000))) is None
+
+
+def test_malformed_lines_and_payloads_print_nothing(tmp_path):
+    bad = [
+        '{"type":"assistant","message":"usage"}',
+        '{"type":"assistant","message":{"usage":{"input_tokens":"n/a"}}}',
+        '["usage"]',
+    ]
+    for line in bad:
+        assert run(tmp_path, transcript(tmp_path, line)) is None
+    # a bad line after a good one: the good one still counts
+    assert run(tmp_path, transcript(tmp_path, call(340_000), bad[1]), session="g") is not None
+    env = dict(os.environ, TMP=str(tmp_path), TEMP=str(tmp_path))
+    r = subprocess.run([sys.executable, str(SCRIPT)], input=b"[1]", capture_output=True, env=env)
+    assert r.returncode == 0 and not r.stdout.strip()
+
+
 def test_sessions_are_counted_apart(tmp_path):
     p = transcript(tmp_path, call(310_000))
     assert run(tmp_path, p, session="a") is not None
@@ -91,7 +122,7 @@ def test_the_last_call_decides(tmp_path):
 
 def test_anything_unreadable_prints_nothing(tmp_path):
     assert run(tmp_path, tmp_path / "missing.jsonl") is None
-    assert run(tmp_path, transcript(tmp_path, "{not json", '{"type":"user"}')) is None
+    assert run(tmp_path, transcript(tmp_path, '{"usage": not json', '{"type":"user"}')) is None
     env = dict(os.environ, TMP=str(tmp_path), TEMP=str(tmp_path))
     r = subprocess.run([sys.executable, str(SCRIPT)], input=b"garbage", capture_output=True, env=env)
     assert r.returncode == 0 and not r.stdout.strip()
