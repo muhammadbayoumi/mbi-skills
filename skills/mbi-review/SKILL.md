@@ -72,7 +72,7 @@ added or moved, each piece is placed in one part:
 | **core** | the project, its rules and calculations | a window, a host (Excel, CAD, a browser), a file or the network |
 | **project file** | reading and saving the project: one file for each product and project, the only copy of the inputs | a rule or a calculation, or a need for the host to be running |
 | **host adapter** | what only the host can do | a rule or a calculation |
-| **interface** | pages described as data, and the view that draws them | colours, controls or behaviour of its own: those come from Oxygen, the owner's shared design system |
+| **interface** | pages described as data, and the view that draws them | a rule or a calculation, or colours, controls or behaviour of its own: those come from Oxygen, the owner's shared design system |
 
 - **Products share no code and no file with each other.** What two of them need goes in a
   shared part that belongs to no product, or in Oxygen.
@@ -80,17 +80,26 @@ added or moved, each piece is placed in one part:
   profile pins, native controls and approved departures included. A project whose profile
   does not name Oxygen yet follows its profile; moving it is its own task.
 - **A project's own names for the parts are in its profile's section 2.** A part it does not
-  have is named there as absent, never built to fill the table.
+  have is named there as absent, never built to fill the table. A piece that fits no part,
+  such as a network client, stays out of the core, and where it goes is put to the owner;
+  the answer is written there too.
 
 **A dependency test holds the rule, not memory.** It has one row for each production assembly
-or package, naming what that one may reference. It fails on a reference its row does not
-allow, on an assembly or package with no row, and on one product referencing another. The
-model is `tests/Modules.Tests/DependencyRuleTests.cs` in `muhammadbayoumi/Xadd-in`. It reads
-the built assemblies; elsewhere the test reads the imports or the package manifests.
+or package, naming everything that one may reference, the standard library included. It fails
+on a reference its row does not allow, on an assembly or package with no row, and on one
+product referencing another. The model is `tests/Modules.Tests/DependencyRuleTests.cs` in
+`muhammadbayoumi/Xadd-in`. It reads the built assemblies; elsewhere the test reads the
+imports or the package manifests. An assembly CI cannot build is held by a check on its
+source instead.
+
+References do not show everything. A second check reads each core's source and refuses file
+and network calls (the model is `tests/RebarX.Core.Tests/CoreRuleGuardTests.cs` there), and
+the reviewer looks for a rule or a calculation in the wrong part.
 
 - **A repository with no such test gets one before its next feature,** as a PR of its own. The
-  first rows record what the code references today. Each reference the table above forbids is
-  marked in its row with the issue that will remove it.
+  first rows record what the code references today. A reference this section forbids, one
+  product's to another included, passes only by a mark in its row that names the issue that
+  will remove it. The same PR fills the profile's section 2.
 - **A new assembly or package gets its row in the PR that adds it.** Loosening a row, or
   removing or skipping the test, needs the owner's word.
 - **Code from before the rule moves in a task of its own,** never as a side change.

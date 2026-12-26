@@ -286,8 +286,8 @@ base says.
   first, then the page, then what narrows it.
 - Place each new piece in its part before the first edit, as `mbi-review` sets out under
   *The four parts*: the page and its view are interface, and a rule or a calculation the
-  page shows is core. The PR lists each piece with its part. A repository with no dependency
-  test gets one first, as that section says.
+  page shows is core. Before a new feature, a repository with no dependency test gets one,
+  as that section says.
 - Tests first, which fail on today's code:
   - tests through the same harness, at every size;
   - the contrast of every state colour;
