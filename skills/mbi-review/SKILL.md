@@ -1,6 +1,6 @@
 ---
 name: mbi-review
-description: How a change is reviewed, and the gate it passes before it merges. Use before merging any code, tests or workflow change, and whenever a review is asked for by name or by description ("review this", "what is wrong with this PR", "is this ready", «مراجعة», «مراجعة نقدية لكل pr»).
+description: How a change is reviewed, and the gate it passes before it merges. Use before merging any code, tests or workflow change, and whenever a review is asked for by name or by description ("review this", "what is wrong with this PR", "is this ready", «مراجعة», «مراجعة نقدية لكل pr»). Also use before adding an assembly, a package or a feature, to place each piece of it: its section *The four parts* keeps core, project file, host adapter and interface separate in every project.
 ---
 
 # Review
@@ -25,7 +25,9 @@ may spend* gives no reviewer is the merging session's own.
   failure, the security surface. Name the controls you opened the lines for: the
   profile's, and the four that hold everywhere — untrusted input reaching a query
   unparameterised, a swallowed error, a second writer to a single-writer resource, a
-  secret in code.
+  secret in code. Then hold the change to *The four parts* below. A piece in the wrong
+  part is a finding, and so is a new assembly or package with no row, a row loosened
+  without the owner's recorded word, or a feature in a repository with no dependency test.
 - **code quality** — module structure, DRY as the rules document defines it, error
   handling and the edge cases it misses, over- and under-engineering.
 - **tests** — coverage gaps, assertion strength, missing edge cases, untested failure
@@ -58,6 +60,51 @@ session to discount the output.
 
 A reviewer reads the diff and the repository. The PR body is a claim to check against
 them, never a defence that settles a finding.
+
+## The four parts
+
+The owner's rule for every project, 2026-12-26 (mbi-skills#231): «طريقة البناء الموحدة برده
+لازم تبقى عامة على كل المشاريع فكرة الفصل الى حددناه علشان متتنسيش بالخطا». Before code is
+added or moved, each piece is placed in one part:
+
+| part | holds | never holds |
+|---|---|---|
+| **core** | the project, its rules and calculations | a window, a host (Excel, CAD, a browser), a file or the network |
+| **project file** | reading and saving the project: one file for each product and project, the only copy of the inputs | a rule or a calculation, or a need for the host to be running |
+| **host adapter** | what only the host can do | a rule or a calculation |
+| **interface** | pages described as data, and the view that draws them | a rule or a calculation, or colours, controls or behaviour of its own: those come from Oxygen, the owner's shared design system |
+
+- **Products share no code and no file with each other.** What two of them need goes in a
+  shared part that belongs to no product, or in Oxygen.
+- **The interface row is `mbi-design`'s to apply:** the design system the project's design
+  profile pins, native controls and approved departures included. A project whose profile
+  does not name Oxygen yet follows its profile; moving it is its own task.
+- **A project's own names for the parts are in its profile's section 2.** A part it does not
+  have is named there as absent, never built to fill the table. A piece that fits no part,
+  such as a network client, stays out of the core, and where it goes is put to the owner;
+  the answer is written there too.
+
+**A dependency test holds the rule, not memory.** It has one row for each production assembly
+or package, naming everything that one may reference, the standard library included. It fails
+on a reference its row does not allow, on an assembly or package with no row, and on one
+product referencing another. The model is `tests/Modules.Tests/DependencyRuleTests.cs` in
+`muhammadbayoumi/Xadd-in`. It reads the built assemblies; elsewhere the test reads the
+imports or the package manifests. An assembly CI cannot build is held by a check on its
+source instead.
+
+References do not show everything. A second check reads each core's source and refuses file
+and network calls (the model is `tests/RebarX.Core.Tests/CoreRuleGuardTests.cs` there), and
+the reviewer looks for a rule or a calculation in the wrong part.
+
+- **A repository with no such test gets one before its next feature,** as a PR of its own. The
+  first rows record what the code references today. A reference this section forbids, one
+  product's to another included, passes only by a mark in its row that names the issue that
+  will remove it. The same PR fills the profile's section 2.
+- **A new assembly or package gets its row in the PR that adds it.** Loosening a row, or
+  removing or skipping the test, needs the owner's word.
+- **Code from before the rule moves in a task of its own,** never as a side change.
+- **A repository that builds no product,** such as one of documents or skills, needs no test,
+  and its profile says so.
 
 ## When the owner asks for one
 

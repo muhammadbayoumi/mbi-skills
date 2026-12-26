@@ -45,6 +45,11 @@ a reviewer opens and the defect it guards against here: a boundary, an invariant
 permission, the project's own lock or owner of a shared resource, a value corrected in the
 wrong place.*
 
+*Then the skill's four parts as this project names them: which folders, assemblies or
+packages are the core, the project file, the host adapter and the interface, and which part
+it does not have; and the dependency test that holds them, by its file. Where there is no
+test yet, "None yet" and the issue that adds it.*
+
 ## 3. The real scale the performance dimension judges against
 
 *The real sizes, never a fixture's: rows, files, users, requests, bytes — whatever the

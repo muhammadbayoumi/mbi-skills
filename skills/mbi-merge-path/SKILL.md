@@ -163,8 +163,12 @@ through `mbi-ask`.
    which session cuts releases. Those answers are the profile's sections 4 and 5.
 4. **Write `.claude/mbi-merge-path-profile.md`** from the template, with the owner's
    answers. Also write the project's `mbi-review` profile, whose section on the merge
-   names what else a head behind the trunk fails.
-5. **Put the path on the project's record,** as `mbi-record` says: an issue that states the
+   names what else a head behind the trunk fails, and whose section 2 names the project's
+   four parts.
+5. **Add the dependency test before the first feature,** with a row for each assembly or
+   package, as `mbi-review` sets out under *The four parts*. The CI of step 2 runs it. An
+   older repository that has none adds it before its next feature.
+6. **Put the path on the project's record,** as `mbi-record` says: an issue that states the
    path chosen and quotes the owner's answer word for word, linked from the profile.
 
 ## Moving a repository to get a queue
