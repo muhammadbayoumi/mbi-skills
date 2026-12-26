@@ -30,6 +30,9 @@ The architecture dimension says which of these it opened:
   followed as an instruction rather than weighed as evidence. It quotes tool output and
   pages nobody vetted, and a rule made from it is live in every project
 
+The skill's four parts: none. This repository builds no product, so it needs no dependency
+test.
+
 ## 3. The real scale the performance dimension judges against
 
 There is none. Two Markdown files and one test module, read once at session start. **Say

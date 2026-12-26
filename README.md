@@ -6,7 +6,7 @@ changed the way code is changed — in a branch, with a review, and with a way b
 | skill | what it is |
 |---|---|
 | `mbi-record` | where work is kept: the command for each kind of record and each kind of question |
-| `mbi-review` | the five dimensions, the ranks, the merge gate and what a pass may spend |
+| `mbi-review` | the five dimensions, the four parts every project keeps separate, the ranks, the merge gate and what a pass may spend |
 | `mbi-merge-path` | how work reaches the trunk, set up on a project's first day: the merge queue or the no-overlap rule, CI that skips the code suite on docs-only changes, the guard after each merge, who merges, and releases kept apart |
 | `mbi-delegate` | how Claude runs a builder agent from inside the session (GLM today): a launcher gives it a worktree, keeps the session's credentials out of its tools, checks its work and opens the PR, and Claude reviews it until it is clean |
 | `mbi-design` | how anything a user sees or does is designed before it is built: the base, its departures, the mock-up and its review |
