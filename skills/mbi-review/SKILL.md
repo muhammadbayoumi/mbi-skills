@@ -65,8 +65,9 @@ them, never a defence that settles a finding.
 
 The owner's rule for every project, 2026-12-26 (mbi-skills#231): «طريقة البناء الموحدة برده
 لازم تبقى عامة على كل المشاريع فكرة الفصل الى حددناه علشان متتنسيش بالخطا». Before code is
-added or moved, each piece is placed in one of four parts: **core**, **project file**, **host
-adapter** or **interface**.
+added or moved, each piece is placed in one part: **core**, **project file**, **host adapter**
+or **interface**, or one of the shared parts the document below adds to these four, such as its
+drawings and its data.
 
 **What each part holds and never holds is not written here.** It is in the owner's platform
 architecture: https://github.com/muhammadbayoumi/Xadd-in/blob/main/docs/platform/architecture.md.
@@ -83,9 +84,9 @@ This section adds what a review needs beside it:
   profile pins, native controls and approved departures included. A project whose profile
   does not name Oxygen yet follows its profile; moving it is its own task.
 - **A project's own names for the parts are in its profile's section 2.** A part it does not
-  have is named there as absent, never built to fill the set. A piece that fits no part,
-  such as a network client, stays out of the core, and where it goes is put to the owner;
-  the answer is written there too.
+  have is named there as absent, never built to fill the set. A piece that fits no part
+  in the document either stays out of the core, and where it goes is put to the owner; the
+  answer is written there too.
 
 **A dependency test holds the rule, not memory.** It has one row for each production assembly
 or package, naming everything that one may reference, the standard library included. It fails
