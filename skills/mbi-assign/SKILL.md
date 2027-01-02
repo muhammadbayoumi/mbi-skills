@@ -7,7 +7,9 @@ description: Which model does a task - study, plan, build, small mend, review, m
 
 The owner asked for it on 2027-01-02 (#238): «نبنى skill اثناء العمل ونطورها … تحدد modell الى
 هينفذ سواء البناء او المراجعة». This skill chooses. How the work is then done is elsewhere:
-`mbi-handoff` writes the task, `mbi-delegate` runs GLM, `mbi-review` is the gate.
+`mbi-handoff` writes the task, `mbi-delegate` runs GLM, `mbi-review` is the gate. **No skill
+holds how to run ChatGPT or Antigravity yet:** ask the project's coordinator, who keeps their
+commands, and where there is none, ask the owner before giving either a task.
 
 Choose in this order: what is forbidden, then the table, then who is free.
 
@@ -22,7 +24,8 @@ Choose in this order: what is forbidden, then the table, then who is free.
   secret, a customer's data, the owner's own files or pictures, or a folder that holds one.
   Such a task stays with Claude, and what has to be built from it is described with made-up
   values.
-- **No builder merges, pushes to the trunk, or gets a flag that turns its permission checks off.**
+- **No builder gets a flag that turns its permission checks off.** What else it may not do is in
+  `mbi-handoff`'s delivery block.
 - **A Claude model that costs more than the session's own** only when the owner asks for it.
 - **Neither quality nor tokens is traded for the other** without the owner's choice.
 
@@ -31,8 +34,8 @@ Choose in this order: what is forbidden, then the table, then who is free.
 | kind in the ledger | first | when that one is not free | effort | reading of the result |
 |---|---|---|---|---|
 | `study`, `plan` | Claude, the session that holds the task | wait, or the coordinator names another session | the session's own | the owner, where a choice is theirs |
-| `build`, ordinary | ChatGPT | GLM | `medium` | one reader |
-| `build`, important, or more than one part of the code | ChatGPT, split to one goal each | GLM, split smaller | `high` | three readers |
+| `build`, ordinary | ChatGPT | GLM | `medium` | by its weight |
+| `build`, important, or large | ChatGPT, split to one goal each | GLM, split smaller | `high` | by its weight |
 | `build`, up to about 150 lines in 8 files, every case written out, no picture to look at, tests that the session can run in minutes | GLM or ChatGPT, whichever is free; Antigravity when both are busy | the other two | Antigravity `high` | by its weight, and the session runs the build and the tests |
 | `mend`, small (section 1) | Claude, the session that reviewed | none needed | the session's own | the session's own read |
 | `mend`, bigger | the builder that built it, in the same conversation | another builder, with the findings as a written task | as the build | the reader whose finding it answers |
@@ -42,35 +45,44 @@ Choose in this order: what is forbidden, then the table, then who is free.
 | `picture`: read a screenshot or a sheet | Claude | none: not measured for the others | the session's own | the owner, for a look |
 | `arabic`: text for the owner | Claude | none: not measured for the others | the session's own | the owner |
 
-**The weight** is the owner's (2026-12-26): important work has three readers, ordinary work
-one, simple work its session's own read. `mbi-review` says which is which.
+**The weight, and the readers it earns,** are `mbi-review`'s, *What a pass may spend*.
 
 **What each row rests on,** so that nobody takes a habit for a measurement:
 
-- **ChatGPT before GLM for builds, for its time and not for its code.** In the first ledger (35
-  and 62 builds) the median build took ChatGPT 15 minutes and GLM 31, and GLM loses a run that
-  reaches its turn limit before it commits. Most faults of both came from the task's text. Of
+- **ChatGPT before GLM for builds, for its time and not for its code.** In the first ledger
+  (35 and 62 builds), those of 200 to 450 lines with a time took ChatGPT 13 minutes at the
+  median (5 builds) and GLM 48 (9 builds): a hint. GLM also loses a run that reaches its turn
+  limit before it commits. Most faults of both came from the task's text. Of
   the builder's own, ChatGPT had more: 0.5 a task against 0.1. So GLM is a full stand-in, and
-  the better first choice where time does not press. **Do not compare their `first time` numbers:** in mid-December a finding went back
-  to GLM, and later the reviewer mended it on the branch. Only `blocking`, `own` and `minutes`
-  compare.
+  the better first choice where time does not press. **Do not compare their `first time`
+  numbers:** in mid-December a finding went back to GLM, and later the reviewer mended it on
+  the branch. Only `blocking`, `own` and `minutes` compare.
 - **ChatGPT at `medium`.** Every ChatGPT build in the first ledger with an effort in its line ran
   at it. Nothing in the ledger says yet what `high` or `xhigh` buys. So name the effort in the
-  command: a default in a settings file changes unseen.
-- **ChatGPT is checked closely** all the same («راجع ورا chatgpt كتير لانه بيسهو»). Two builds of
-  more than a thousand lines came back from their first full read with eight and twelve
-  findings (Xadd-in#3205, Xadd-in#3208). That is why a large build is split.
-- **Antigravity last, and small.** Two tasks: 81 and 144 seconds, nothing that blocked, and 7 %
-  and 12 % of its weekly limit. It edits files and runs nothing, so a fault that only a run
-  shows is the session's to find.
+  command: the run records show `medium` almost always until 31 December, and only `high` or
+  `xhigh` on 2 January 2027. `high` for important work is not measured.
+- **ChatGPT is checked closely** all the same («راجع ورا chatgpt كتير لانه بيسهو»). Two of
+  its builds of more than a thousand lines had many findings late: eight in Xadd-in#3205's third
+  read, by Claude, and twelve in Xadd-in#3208, by a fresh ChatGPT read. That is why a large
+  build is split.
+- **Antigravity last, and small.** Three tasks in one round each, nothing that blocked: two with
+  Gemini Helium (81 and 144 seconds, 7 % and 12 % of its weekly limit) and one of 27 lines with
+  Gemini Hydrogen (163 seconds, 9 %). "About 150 lines in 8 files" is the size of the first,
+  Xadd-in#3238, and no larger change to existing code has been tried. It edits files and runs
+  nothing, so a fault that only a run shows is the session's to find.
+- **`mend`:** the small one is the owner's rule. That the same builder takes the bigger one rests
+  on practice: the ledger has 4 mends, a hint.
+- **`review`:** Claude first is the owner's rule, and a hint at most in the ledger (3 reads).
+  **ChatGPT as a second reader is not measured:** its one read there is of its own build, which
+  section 1 does not count. It did find twelve faults, so the next ones are worth a line each.
 - **The makers' words,** read on 2027-01-02, are weaker than the ledger. Anthropic starts Opus
   5.6 at `medium` and recommends it for complex agentic coding, and Sonnet 5.6 for well-scoped
   work ([choosing a model](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model),
   [effort](https://platform.claude.com/docs/en/build-with-claude/effort)). Google describes
   Gemini Helium as its fast model for focused execution
-  ([models](https://antigravity.google/docs/models)). Z.ai names long tasks as GLM-5.4's
-  strength ([GLM-5.4](https://docs.z.ai/guides/llm/glm-5.4)). No OpenAI page that compares its
-  efforts for this work was found.
+  ([models](https://antigravity.google/docs/models)). Z.ai says of GLM-5.4 that it can get caught
+  in overly long thinking ([GLM-5.4](https://docs.z.ai/guides/llm/glm-5.4)). No OpenAI page that
+  compares its efforts for this work was found.
 - **`study`, `plan`, `mechanical`, `picture`, `arabic`:** not measured yet. Those rows are the
   owner's rules and today's practice.
 
@@ -110,18 +122,21 @@ The columns are `date,pr,kind,model,effort,lines,minutes,rounds,must,should,own,
 - `must`, `should`: the blocking findings of its review. In a `review` line, those the reader
   gave that held. `own`: how many were the builder's own fault and not the task's.
 - `result`: `clean`; `mended`, by the reviewer on the branch; `returned`, to a builder;
-  `stopped`, with nothing merged.
+  `stopped`, with nothing merged. A `review` line says `clean` when the read was finished,
+  whatever it found, and `stopped` when it was not.
 
 **Never add to the live clone.** Lines are gathered into the file on a branch of
 `muhammadbayoumi/mbi-skills`, when five or more wait or the steward sweeps:
 
 ```
-gh api repos/muhammadbayoumi/mbi-skills/issues/<log>/comments --paginate -q '.[].body' | python skills/mbi-assign/ledger.py add
+gh api repos/muhammadbayoumi/mbi-skills/issues/<log>/comments --paginate -q '.[] | select(.user.login == "muhammadbayoumi") | .body' | python skills/mbi-assign/ledger.py add
 python skills/mbi-assign/ledger.py table
 ```
 
-A line that is there already is passed over, so the whole log can be given each time. One bad
-line stops them all, and the message says which to mend.
+**Keep the login filter:** the repository is public, so anyone can comment, and a line of theirs
+would go in, or stop the others. A line whose PR, kind and model are there already is passed
+over, even when its numbers differ, so the whole log can be given each time; mend a wrong line
+in the file. One bad line stops them all, and the message says which to mend.
 
 ## 6. When the table changes
 
