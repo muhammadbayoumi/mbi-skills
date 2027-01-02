@@ -186,10 +186,11 @@ current and goes on.
 after each tool call and each prompt. Past about 300k it says so once, and again every 25k.
 
 **The line has to sit below the point where the app compacts,** about 33k under the
-session's window: near 367k for 400k, and 267k for 300k. With the window at 300k, sessions
+session's window: near 465k for 500k, and 267k for 300k. With the window at 300k, sessions
 went into a compaction with no warning, and had little room to work: measured on 2027-01-02,
 a session came out of one compaction at about 153k and reached the next 17 calls later. That
-day the owner set 400k for Opus 5.6 sessions, and 1M for the one that coordinates the others.
+day the owner set 500k for every Opus 5.6 session: «500 ألف (موصى به)» for the one that
+coordinates the others, over 300k and 1M, and «سيبه 500 ألف» for the rest, over 400k.
 
 **The window is the owner's to set, and where it is set matters.** A session keeps the window
 it started with, so a change to `autoCompactWindow` in the user's settings reaches only
