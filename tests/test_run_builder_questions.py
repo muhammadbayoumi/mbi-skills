@@ -71,6 +71,21 @@ def test_uncommitted_work_in_scope_is_committed_and_pushed(world, kind):
     assert world.left_behind() == ([], False)
 
 
+def test_what_saves_the_work_never_holds_the_model_key(world, monkeypatch):
+    """git runs what the clone's own config names, such as a filter, and the builder's code can
+    write there: so the commands that commit its files get the environment without the key."""
+    envs, real = [], rb.git
+
+    def git(repo, *args, env=None, **kw):
+        if env is not None and {"reset", "add", "commit"} & set(args):
+            envs.append(env)
+        return real(repo, *args, env=env, **kw)
+    monkeypatch.setattr(rb, "git", git)
+    world.builder(ask(write({"units.py": "X = 2\n"})))
+    assert world.launch("--issue", "1") == 3
+    assert len(envs) == 3 and not [e for e in envs if rb.user_env_value("ZAI_API_KEY") in e.values()]
+
+
 def test_staged_unlisted_file_is_left_out_and_named(world):
     def act(wt):
         write({"units.py": "X = 2\n", "other.py": "Y = 1\n"})(wt)
@@ -125,7 +140,7 @@ def test_committed_unlisted_file_is_not_pushed_and_keeps_the_worktree(world):
     assert Q in post["text"] and str(world.wt) not in post["text"] and world.wt.as_posix() not in post["text"]
 
 
-def test_review_round_that_amended_is_not_pushed_and_keeps_the_worktree(world):
+def test_review_round_that_amended_is_not_pushed_and_keeps_the_worktree(world, capsys):
     before = world.open_pr()
     world.builder(ask(commit({"units.py": "X = 11\n"}, amend=True)))
     assert world.launch("--pr", "7") == 3
@@ -134,6 +149,8 @@ def test_review_round_that_amended_is_not_pushed_and_keeps_the_worktree(world):
     (post,) = world.posts
     assert (post["number"], post["is_pr"], post["through"]) == (7, True, None)
     assert "rewrote commits" in post["text"] and "Nothing was pushed, because" in post["text"]
+    last = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert last["questions"] == "https://github.com/o/r/pull/7" and last["pushed"] is False
     assert Q in post["text"] and str(world.wt) not in post["text"] and world.wt.as_posix() not in post["text"]
 
 
@@ -197,7 +214,7 @@ def test_review_round_with_work_pushes_and_posts_on_the_pr(world, capsys):
     world.builder(ask(commit({"units.py": "X = 11\n"})))
     assert world.launch("--pr", "7") == 3
     assert world.remote() != before
-    assert g(world.origin, "merge-base", "--is-ancestor", before, BRANCH, check=False) == ""
+    assert g(world.origin, "merge-base", before, BRANCH).strip() == before, "the branch was rewritten"
     assert pr_creates(world) == []
     (post,) = world.posts
     assert (post["number"], post["is_pr"], post["through"]) == (7, True, None)
@@ -225,7 +242,7 @@ def test_task_built_on_a_pr_branch_with_work_posts_on_both(world, capsys):
     world.builder(ask(commit({"units.py": "X = 12\n"})))
     assert world.launch("--issue", "2", "--pr", "7") == 3
     assert world.remote() != before
-    assert g(world.origin, "merge-base", "--is-ancestor", before, BRANCH, check=False) == ""
+    assert g(world.origin, "merge-base", before, BRANCH).strip() == before, "the branch was rewritten"
     assert pr_creates(world) == []
     issue_post, pr_post = world.posts
     assert (issue_post["number"], issue_post["is_pr"], issue_post["through"]) == (2, False, None)

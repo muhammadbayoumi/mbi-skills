@@ -24,9 +24,10 @@ The check is the one the task names under **Done when**, its first command in ba
 have been opened by --gh-user.
 
 Exit codes: 0 done; 1 or 2 set-up, a failed dry run, or GitHub refused a push, a post or the
-pull request; 3 the builder asked questions, and its work so far is pushed, or the post says why not; 4 out of scope, or it rewrote commits already
-there; 5 the check fails or runs past its time; 6 the builder failed, timed out or committed
-nothing; 7 isolation check failed; 8 the model's server refused the key, or refused every retry of a 429.
+pull request; 3 the builder asked questions, and its work so far is pushed, or the post says why
+not; 4 out of scope, or it rewrote commits already there; 5 the check fails or runs past its
+time; 6 the builder failed, timed out or committed nothing; 7 isolation check failed; 8 the
+model's server refused the key, or refused every retry of a 429.
 """
 from __future__ import annotations
 
@@ -308,7 +309,8 @@ def review_input(gh, pr: int, issue: int) -> list[dict]:
 
 RULES = f"""Rules:
 - Change only the files the task lists under **Files**. Never touch {", ".join(PROTECTED[:-1])} or {PROTECTED[-1]}.
-- If the task is unclear, or needs a file it does not list, write your questions to {NOTES}/{QUESTIONS} and stop. The launcher saves what you have done so far.
+- If the task is unclear, or needs a file it does not list, write your questions to {NOTES}/{QUESTIONS} and stop.
+  The launcher saves what you have done so far.
 - Run the check the task names under **Done when** until it passes, then commit, with a message that says what changed.
 - Your shell runs the task's check and only these commands: {SHELL}; and the read-only commands that need no
   approval, such as cat, grep and find. Anything else is refused, python -c and git config included. It starts in
@@ -890,8 +892,8 @@ def main() -> int:
         notes = wt / NOTES
 
         def check_at(head: str) -> tuple[int | None, Path]:
-            # The check runs on a clean checkout of exactly the commit that would be pushed, with the
-            # builder's environment minus its model key.
+            """The check's exit code, None past its time, and its output file. It runs on a clean checkout
+            of exactly the commit that would be pushed, in the builder's environment minus its model key."""
             # A folder of its own each run: one an earlier check could not remove stops nothing.
             chk = clone / ".claude" / "worktrees" / f"check-{issue_no}-{stamp}"
             git(clone, "worktree", "add", "-q", "--detach", chk, head)
@@ -909,7 +911,8 @@ def main() -> int:
             questions = (notes / QUESTIONS).read_text(encoding="utf-8").strip()
             left_out = commit_left(wt, files_of(task), check_env(env), f"Unfinished: {title}")
             head = git(wt, "rev-parse", "HEAD").stdout.strip()
-            pushed, link = False, None
+            # Where the questions are, for the session that reads stdout: the draft's address comes later.
+            pushed, link = False, f"https://github.com/{repo}/pull/{args.pr}" if args.pr else None
             if head == base and not left_out:
                 gh.post(*where, f"{who} stopped with questions. Nothing was pushed.\n\n{questions}")
                 unsaved = False
@@ -949,7 +952,6 @@ def main() -> int:
                     if mode == "round":
                         gh.post(args.pr, True, f"{who} stopped with questions. Its work so far is pushed: `{head[:7]}`."
                                 f" It is not finished.\n\n{questions}\n\n{state}")
-                        link = f"https://github.com/{repo}/pull/{args.pr}"
                         unsaved = False
                     elif args.pr:
                         gh.post(issue_no, False, f"{who} stopped with questions. Its work so far is pushed: `{head[:7]}`."
@@ -957,7 +959,6 @@ def main() -> int:
                         gh.post(args.pr, True, f"{who} stopped with questions while it built #{issue_no} on this branch."
                                 f" Its work so far is pushed: `{head[:7]}`. It is not finished, so this pull request is"
                                 f" not ready to merge. The questions are on #{issue_no}.")
-                        link = f"https://github.com/{repo}/pull/{args.pr}"
                         unsaved = False
                     else:
                         body = mask(f"{who} stopped with questions. This draft holds its work so far, and the questions are in the"
