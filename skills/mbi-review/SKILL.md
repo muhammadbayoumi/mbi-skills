@@ -285,8 +285,8 @@ One dimension at a time, stopping after each for their word. Each issue is put t
    issues were found still open (#226). Read every issue the PR names, and each one's parent:
    - **Its last part has merged:** close it, with a comment that lists each part and its
      merge SHA.
-   - **A part is still open:** it moves to an issue of its own, which the comment names, and
-     then the first case holds.
+   - **A planned part is still to come:** the issue stays open. Once all that is left is a
+     leftover, that moves to an issue of its own, which the closing comment names.
    - **An umbrella** closes when every issue it lists is closed.
 9. **Then read the session's own size before taking the next PR.** One that needs what this
    conversation holds, as the parts of one stack do, is the same piece of work and is merged

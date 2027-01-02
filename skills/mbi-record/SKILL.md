@@ -177,7 +177,9 @@ need a larger context:
 **the session makes the record current, then goes on working:** every decision so far word
 for word, the exact next step, and the branch pushed. The app then compacts on its own. A
 compaction keeps a summary the session did not write, so what only the conversation held is
-what it loses. Above that size the session starts no new piece of work.
+what it loses. Above that size the session starts no new piece of work. The session that
+coordinates the others has one piece, the coordination: at each warning it makes its record
+current and goes on.
 
 **A hook tells the session, because it does not see its context grow inside a turn.**
 `tools/context_line.py`, installed in the user's settings, reads the last call's context
@@ -187,13 +189,14 @@ after each tool call and each prompt. Past about 300k it says so once, and again
 session's window: near 367k for 400k, and 267k for 300k. With the window at 300k, sessions
 went into a compaction with no warning, and had little room to work: measured on 2027-01-02,
 a session came out of one compaction at about 153k and reached the next 17 calls later. That
-day the owner set 400k for every session, and 1M for the session that coordinates the others.
+day the owner set 400k for Opus 5.6 sessions, and 1M for the one that coordinates the others.
 
 **The window is the owner's to set, and where it is set matters.** A session keeps the window
 it started with, so a change to `autoCompactWindow` in the user's settings reaches only
 sessions that start later. `/autocompact <tokens>`, which only the owner types, changes the
-session it is typed in once the running turn ends, and writes the user's settings too. **A
-session that compacts again and again and does nothing else has a window smaller than what it
+session it is typed in once the running turn ends, and writes the user's settings too. So
+after one session is given a window of its own, the settings are put back to the window the
+owner set for the rest. **A session that compacts again and again and does nothing else has a window smaller than what it
 holds after a compaction.** On 2027-01-02 one had 100k, and held about 210k after each. Its
 window is read with the usage tool, and the cure is a larger one.
 
