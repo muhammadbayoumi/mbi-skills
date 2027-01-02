@@ -1,6 +1,6 @@
 ---
 name: mbi-record
-description: Where work is kept — the gh and git command for each kind of record and each kind of question, and when a session hands its work over to the record. Use when recording a finding, a plan, a handover or progress; when a session publishes an artifact page, which is kept on GitHub too («اى artifact لازم يتحفظ على gitthub»); when a piece of work ends and the next would start in the same session; when asked what is open, in flight, or how many («عاوز اعرف اى open»); and when digging for why a line exists, what an old requirement or decision number cited in a code comment means, or whether something was already decided.
+description: Where work is kept — the gh and git command for each kind of record and each kind of question, and when a session hands its work over to the record. Use when recording a finding, a plan, a handover or progress; when a session publishes an artifact page, which is kept on GitHub too («اى artifact لازم يتحفظ على gitthub»); when a piece of work ends and the next would start in the same session; before a session waits for reviewers, CI, another merge or the owner's answer, or stops with work unfinished; right after a merge; when asked what is open, in flight, or how many («عاوز اعرف اى open»); and when digging for why a line exists, what an old requirement or decision number cited in a code comment means, or whether something was already decided.
 ---
 
 # The tools, not the files
@@ -35,6 +35,8 @@ matches something else without saying so.
 |---|---|
 | the open work | `gh issue list --limit <above the total>` — see *Counting, not listing* |
 | record something you are not fixing now | `gh issue create`, one issue per finding unless the profile says otherwise |
+| wait, or stop for now | push first, with what is missing — see *Before any wait* |
+| close what a merge finished | `mbi-review`'s step 8 |
 | hand over unfinished work | push the branch first, then `gh issue create` titled `HANDOVER <date> · <branch>: <what is left>`, naming the branch, its head SHA and the next step; the session that reads it closes it — unless the profile says otherwise |
 | a plan and its progress | a milestone — `gh api --paginate 'repos/:owner/:repo/milestones?state=all&per_page=100'` |
 | keep an artifact page | `commit_to_branch.py` beside this file, to the docs branch and the path the profile names — see *Artifact pages* |
@@ -111,6 +113,25 @@ gh api graphql -F q='repo:{owner}/{repo} is:issue <X>' -f query='query($q:String
 the total you just fetched. A list that returns exactly its limit was cut: raise the
 limit and run it again.
 
+**Asked what is open, a session also looks for what is finished:** an open issue whose every
+linked pull request has merged is closed as `mbi-review`'s step 8 says, or listed for the
+session that owns it.
+
+## Before any wait
+
+The owner's rule, 2026-12-22 (#222): «مفيش جلسة تخلص شغلها وتتركه بدون حفظ على github يعنى لا
+تنتظر المراجعة ولا تنتظر ci ولا تنتظر جلسة اخرى تحفظ او تدمج شغلها كلالشغل يحفظ بتوثيق ما ينقصه
+او ما ينتظره حتى لا ينسى». A wait is any of these: reviewers, CI, another session's merge, the
+owner's answer. Before one, and at every stopping point, the session:
+
+1. **commits and pushes its branch,** and opens a draft pull request if it has none. Work is
+   never held only on the machine: one session held two written tests uncommitted while it
+   waited on two other pull requests.
+2. **writes what is missing where the work is,** in the PR body or on the issue it owns: one
+   line for each wait, `Waits on <owner>/<repo>#<n>: <what>`, and a short *Not done yet* list.
+
+A push is not a merge: merging still goes through `mbi-review`'s gate.
+
 ## The account behind the command
 
 - **A private repository the active token cannot see answers 404, not 403**, so a wrong
@@ -143,47 +164,37 @@ set this on 2026-12-14 as a judgment by topic, not a fixed cut, because a hard t
 need a larger context:
 - **The next piece is separate:** a new session, whatever the size. Hand over by the
   table's row above, and say so. **A merged pull request ends a piece,** and the next part
-  of the same plan is a separate piece unless the last bullet of this list keeps it here.
+  of the same plan is a separate piece unless it needs what only this conversation holds.
   Its handover names the plan, the merged PR and the next part; with no branch yet, it is
   titled `HANDOVER <date> · no branch yet: <the next part>`. The owner's words, 2026-12-14:
   «أنهِ الـ PR رقم 330 ثم أغلق الجلسة. أي مهمة بعده في جلسة جديدة».
-- **At the first stopping point after about 300k, the session decides: compact or hand
-  over.** It hands over when the next step needs nothing only this conversation holds,
-  and compacts and goes on when it does. Either way the record is current first. A
-  session cannot compact itself: only the user types `/compact`. So to compact, it asks
-  the owner in one line to type `/compact`, and stops until they do; if they choose
-  otherwise, it hands over. The owner raised the limit from about
-  200k on 2026-12-17, to have fewer sessions: «ارفع الحد بحيث ننقلل عدد الجلسات يصل الى
-  300 الف وفى هذه المرحلحة نحدد هل نعمل COMPACT ولا ننقل الشغل»
-  (muhammadbayoumi/mbi-skills#132).
-- **A hard piece that does need it** — a diagnosis half-way through, a design whose
-  decisions are still being made with the owner — goes on here, once every decision so
-  far is in the record word for word, so that a compaction loses nothing the record
-  lacks.
+- **The piece is not done:** it is finished here, through as many automatic compactions as
+  it takes. The owner chose «Auto compact» on 2026-12-22 (#220), because some lanes had
+  passed through 8 to 10 sessions: «… الجلسة تنهى عملها لا تسلمه لاكتر من جلسة …». A session
+  hands over an unfinished piece only when the owner asks.
 
-**Above about 300k, whatever the topic, the session starts no new piece of work and waits
-on nothing** — not CI, a run or another session. The waiting goes to a fresh session.
-**A session that size left idle longer than the prompt cache lasts — an hour in the
-desktop app, less on extra usage — hands over before it goes on:** the first turn after
-the cache lapses writes the whole context again, which costs many times what reading it
-does.
+**At the first stopping point after about 300k** (a step ended, a push, a posted review),
+**the session makes the record current, then goes on working:** every decision so far word
+for word, the exact next step, and the branch pushed. The app then compacts on its own. A
+compaction keeps a summary the session did not write, so what only the conversation held is
+what it loses. Above that size the session starts no new piece of work.
 
-**The decision is taken at the first stopping point after about 300k** (a step ended, a
-push, a posted review), so the context never fills to a compaction the session did not choose.
-A compaction costs a full pass over the context, keeps a summary the session did not
-write, and the session then reads again what it lost; a handover keeps every decision in
-the record. So a session compacts only with the record current, and says so first on the
-issue it owns, or, owning none, to the owner. Measured on 2026-12-14 (#132): 37 compactions
-in one day, and a call above 250k cost 2.5 times one at 100k.
-
-**A session does not see its context grow inside a turn, so a hook tells it.**
+**A hook tells the session, because it does not see its context grow inside a turn.**
 `tools/context_line.py`, installed in the user's settings, reads the last call's context
-after each tool call and each prompt. Past about 300k it tells the session once, and again
-every 25k. That message is the first stopping point's signal: the session finishes the
-step it is in, then hands over or asks for `/compact`, as above. Measured on 2026-12-18 and
-12-19 before the hook existed (#198): no session stopped at 300k, and all 23 compactions
-were the automatic one, at a median of 368k. The owner's choice, 2026-12-19: «طبّق الخيار
-الموصى به في #198».
+after each tool call and each prompt. Past about 300k it says so once, and again every 25k.
+
+**The line has to sit below the point where the app compacts,** about 32k under
+`autoCompactWindow` in the user's settings: measured at 368k for a window of 400k (#198) and
+at 268k for one of 300k. With the window at 300k, sessions went into a compaction with no
+warning, and had little room to work: measured on 2027-01-02, a session came out of one
+compaction at about 153k and reached the next 17 calls later. The owner set 400k that day. A
+change to the window is the owner's, and the hook's line moves with it.
+
+**What a large context costs:** a call above 250k cost 2.5 times one at 100k (#132), and the
+first turn after the prompt cache lapses — an hour idle in the desktop app, less on extra
+usage — writes the whole context again. Neither is a reason to hand over an unfinished
+piece. They are the reason to keep what enters the context small, as the last two rules of
+this section say.
 
 **One live session owns an issue.** The owner set this on 2026-12-14
 (muhammadbayoumi/mbi-skills#142): «جلسة حية واحدة لكل issue (مُوصى به)».

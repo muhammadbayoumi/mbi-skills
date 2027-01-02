@@ -153,7 +153,7 @@ which one.
 When the owner asks for it («راجع PR <N>»):
 
 1. **Run the `mbi-review` gate as it stands:** the record, the green by head SHA, reviewers
-   by size. The task issue, with the plan the owner approved, is the source the
+   by weight. The task issue, with the plan the owner approved, is the source the
    requirements dimension judges against. The PR body is the builder's claim. Post each
    reviewer's verdict and brief on the task issue, not on the PR: the builder reads the
    PR, and a verdict there hands it the reviewer's method.
@@ -192,8 +192,8 @@ The block that ends a review that is not clean:
 **The next round** reviews what the new commits changed, and each answer. An answer
 closes its finding only with a fix or with a reason that holds. A reason for keeping a
 departure from the owner's words, or from the plan they approved, goes to the owner, never
-accepted for them. As `mbi-review` says, only the dimensions whose findings the round
-answers review it again, and only on the new commits.
+accepted for them. As `mbi-review` says, only the reader whose blocking finding the round
+answers reads again, and only the new commits.
 
 **Three rounds that end not clean: stop, and put it to the owner.** At that point the
 task was too big or unclear. The cure is a smaller or a clearer task, not a fourth round.

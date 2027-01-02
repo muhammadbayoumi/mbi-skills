@@ -142,8 +142,10 @@ that names the copy at the profile instead.
 
 ## The context-line hook
 
-`tools/context_line.py` tells a session its context once it is past about 300k (#198), as
-`mbi-record` says. It runs from the user's settings on `PostToolUse` and
+`tools/context_line.py` tells a session its context once it is past about 300k (#198), so it
+makes the record current before the app compacts, as `mbi-record` says. Its line has to stay
+below the point where the app compacts, about 32k under `autoCompactWindow` in the user's
+settings. It runs from the user's settings on `PostToolUse` and
 `UserPromptSubmit`, as `python "<this clone>/tools/context_line.py"`. It never blocks, and
 on anything it cannot read it prints nothing. `tests/test_context_line.py` covers it.
 

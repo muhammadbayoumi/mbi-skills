@@ -1,11 +1,15 @@
-"""Hook: tell the session its context once it is past the ~300k line, so it hands over.
+"""Hook: tell the session its context once it is past the ~300k line, so its record is
+current before the app compacts.
 
-WHY. mbi-record's "The session's own size" asks a session to decide at the first stopping
-point after about 300k: compact or hand over. Measured on 2026-12-18 and 12-19
-(muhammadbayoumi/mbi-skills#198), no session stopped there. All 23 compactions were the
-automatic one, at a median of 368k, because a session cannot see its context grow inside
-a turn. The owner chose, on 2026-12-19, to keep 300k and make it a real line: «طبّق الخيار
-الموصى به في #198». This hook is that line.
+WHY. mbi-record's "The session's own size" asks a session to make its record current at the
+first stopping point after about 300k, then to go on: the app's automatic compaction carries
+it, and it hands over only when its piece is done. The owner chose that on 2026-12-22
+(muhammadbayoumi/mbi-skills#220). A session cannot see its context grow inside a turn: on
+2026-12-18 and 12-19, before this hook, none stopped at 300k (#198). This hook is that line.
+
+THE LINE SITS BELOW THE COMPACTION, or it speaks too late. The app compacts about 32k under
+`autoCompactWindow` in the user's settings: at 368k for a window of 400k (#198), and at 268k,
+before this line, for a window of 300k (measured 2027-01-02).
 
 HOW. It is installed in the user's settings on PostToolUse and UserPromptSubmit. Claude
 Code passes the hook payload on stdin, `transcript_path` included. The hook reads only the
@@ -100,12 +104,12 @@ def message(ctx: int) -> tuple[str, str]:
     k, line_k = round(ctx / 1000), round(LINE / 1000)
     to_model = (
         f"Context is {k}k, past the ~{line_k}k line (mbi-record, \"The session's own size\"; "
-        "the owner's choice of 2026-12-19 on muhammadbayoumi/mbi-skills#198). At your next "
-        "stopping point (a step ended, a push, a posted review), start no new piece of work. "
-        "Bring the record up to date, then hand over, or ask the owner in one line to type "
-        "/compact if the next step needs what only this conversation holds. Do not run on "
-        "to the automatic compaction.")
-    to_owner = f"Context {k}k: past the {line_k}k line; the session hands over at its next stopping point."
+        "the owner's choice of 2026-12-22 on muhammadbayoumi/mbi-skills#220). The app will "
+        "compact this session on its own soon. At your next stopping point (a step ended, a "
+        "push, a posted review), bring the record up to date: every decision word for word, "
+        "the exact next step, and the branch pushed. Then go on with the piece you are in. "
+        "Do not hand it over unfinished, and start no new piece of work here.")
+    to_owner = f"Context {k}k: past the {line_k}k line; the session updates its record, then goes on."
     return to_model, to_owner
 
 
