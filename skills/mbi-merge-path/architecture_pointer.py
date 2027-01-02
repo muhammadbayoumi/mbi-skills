@@ -25,14 +25,19 @@ READ_BYTES = 24_000
 IMPORTS = {"CLAUDE.md": r"(?:\./)?AGENTS\.md", ".claude/CLAUDE.md": r"\.\./AGENTS\.md"}
 FILES = ("AGENTS.md", "AGENTS.override.md", *IMPORTS)
 # What no agent takes as a rule: an HTML comment, and a fenced block. One left open runs to
-# the end of the file.
-UNREAD = re.compile(r"<!--.*?(?:-->|\Z)|^[ \t]*(`{3,}|~{3,}).*?(?:^[ \t]*\1[`~]*[ \t]*$|\Z)", re.S | re.M)
+# the end of the file. Code inside a line is kept, so that a `<!--` there opens no comment.
+UNREAD = re.compile(r"(?P<kept>`[^`\n]+`)|<!--.*?(?:-->|\Z)"
+                    r"|^[ \t]*(?P<fence>`{3,}(?=[^`\n]*$)|~{3,}).*?(?:^[ \t]*(?P=fence)[`~]*[ \t]*$|\Z)", re.S | re.M)
 INLINE_CODE = re.compile(r"`[^`\n]+`")
 END = r"(?![\w/-]|\.\w)"
 
 
+def read_part(text: str) -> str:
+    return UNREAD.sub(lambda m: m["kept"] or "", text)
+
+
 def gives_address(text: str) -> bool:
-    return bool(re.search(re.escape(ADDRESS) + END, UNREAD.sub("", text)))
+    return bool(re.search(re.escape(ADDRESS) + END, read_part(text)))
 
 
 def problems(files: dict[str, str | None]) -> list[str]:
@@ -46,7 +51,7 @@ def problems(files: dict[str, str | None]) -> list[str]:
     claude = [name for name in IMPORTS if name in text]
     if claude and not any(
             gives_address(text[name])
-            or re.search(r"(?<![\w/@.])@" + IMPORTS[name] + END, INLINE_CODE.sub("", UNREAD.sub("", text[name])))
+            or re.search(r"(?<![\w/@.])@" + IMPORTS[name] + END, INLINE_CODE.sub("", read_part(text[name])))
             for name in claude):
         found.append(f"{' and '.join(claude)} neither imports AGENTS.md nor gives the address")
     return found
