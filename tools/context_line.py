@@ -7,9 +7,9 @@ it, and it hands over only when its piece is done. The owner chose that on 2026-
 (muhammadbayoumi/mbi-skills#220). A session cannot see its context grow inside a turn: on
 2026-12-18 and 12-19, before this hook, none stopped at 300k (#198). This hook is that line.
 
-THE LINE SITS BELOW THE COMPACTION, or it speaks too late. The app compacts about 32k under
-`autoCompactWindow` in the user's settings: at 368k for a window of 400k (#198), and at 268k,
-before this line, for a window of 300k (measured 2027-01-02).
+THE LINE SITS BELOW THE COMPACTION, or it speaks too late. The app compacts about 33k under
+the session's window: near 367k for a window of 400k, and at 267k, before this line, for one
+of 300k (measured 2027-01-02). `MBI_CONTEXT_LINE` moves the line.
 
 HOW. It is installed in the user's settings on PostToolUse and UserPromptSubmit. Claude
 Code passes the hook payload on stdin, `transcript_path` included. The hook reads only the
@@ -104,8 +104,8 @@ def message(ctx: int) -> tuple[str, str]:
     k, line_k = round(ctx / 1000), round(LINE / 1000)
     to_model = (
         f"Context is {k}k, past the ~{line_k}k line (mbi-record, \"The session's own size\"; "
-        "the owner's choice of 2026-12-22 on muhammadbayoumi/mbi-skills#220). The app will "
-        "compact this session on its own soon. At your next stopping point (a step ended, a "
+        "the owner's choice of 2026-12-22 on muhammadbayoumi/mbi-skills#220). The app "
+        "compacts this session on its own when its window fills. At your next stopping point (a step ended, a "
         "push, a posted review), bring the record up to date: every decision word for word, "
         "the exact next step, and the branch pushed. Then go on with the piece you are in. "
         "Do not hand it over unfinished, and start no new piece of work here.")

@@ -67,8 +67,8 @@ next task would meet blocks a merge** (the owner's gate, 2026-12-23 and 2026-12-
 Xadd-in#328), so the rank says who meets it:
 
 - **must fix** — the user meets it: a wrong number or drawing, a crash, lost input, a wrong
-  refusal, a secret or private data exposed, or a page that departs from what the owner
-  approved.
+  refusal, a licence or access check that lets through what it must refuse, a secret or
+  private data exposed, or a page that departs from what the owner approved.
 - **should fix** — the next task meets it: a guard that protects nothing, a second place
   that decides the same rule, a piece in the wrong one of *The four parts*.
 - **optional** — anything else, such as naming, structure or wording. It starts no round.
@@ -255,7 +255,8 @@ One dimension at a time, stopping after each for their word. Each issue is put t
      again, and it is the next case. The owner chose this on 2026-12-23, «موافق على تلات
      مراجعين وإعادة الفحص مرة واحدة» (Xadd-in#328): a known crash of the test host had
      reverted a merge whose tree was the green head's own, at about 40 minutes (#228). The
-     profile says where the list is kept. A test, or a crash, joins it only with an open
+     profile says where the list is kept. Where it does not, search the project's record for
+     the list before reading that as none. A test, or a crash, joins it only with an open
      issue of its own.
    - **Any other run red, or a project with no such list:** revert before doing anything
      else, whatever ran red before yours:
@@ -284,15 +285,14 @@ One dimension at a time, stopping after each for their word. Each issue is put t
    issues were found still open (#226). Read every issue the PR names, and each one's parent:
    - **Its last part has merged:** close it, with a comment that lists each part and its
      merge SHA.
-   - **A part is still open:** the issue stays open while that part is its own work. A
-     leftover that is not moves to an issue of its own, which the comment names, and then
-     the first case holds.
+   - **A part is still open:** it moves to an issue of its own, which the comment names, and
+     then the first case holds.
    - **An umbrella** closes when every issue it lists is closed.
-9. **Then read the session's own size before taking the next PR.** The next one is merged
-   here only if it needs what this conversation holds — the parts of one stack do — and
-   never above about 300k, as `mbi-record` sets out under *The session's own size*. Counted
-   on 2026-12-13: one session that merged PR after PR ran 3,061 turns, its context reached
-   966k, and it spent 1.33 billion tokens.
+9. **Then read the session's own size before taking the next PR.** One that needs what this
+   conversation holds, as the parts of one stack do, is the same piece of work and is merged
+   here at any size. Any other goes to a new session, as `mbi-record` sets out under *The
+   session's own size*. Counted on 2026-12-13: one session that merged PR after PR ran 3,061
+   turns, its context reached 966k, and it spent 1.33 billion tokens.
 
 Rules that decide the outcome:
 
@@ -448,7 +448,7 @@ It replaces the count of reviewers by changed lines:
 
 | weight | what it is | review |
 |---|---|---|
-| **important** | a licence or an access check; saving or reading the user's project or data; a calculated result; a number or a dimension put in an output; what opens, closes or restores a host program; a shared part others build on; whatever else the profile names | **three readers** — user, code, tests. Each finding is tried (step 3), the guards are broken on purpose, and the affected cases are compared before and after |
+| **important** | a licence or an access check; saving or reading the user's project or data; a calculated result; a number or a dimension put in an output; what opens a page inside a host program, or closes and restores the program; a shared part others build on; whatever else the profile names | **three readers** — user, code, tests. Each finding is tried (step 3), the guards are broken on purpose, and the affected cases are compared before and after |
 | **ordinary** | a new page or control, a warning, a settings row, a move of code that changes no result | **one reader** for all three questions |
 | **simple** | about 50 changed lines or fewer with no change to a result; words, documents or tests only | **none** — the session reads its own diff once |
 
@@ -541,8 +541,9 @@ picture stays in the context and is read again on every later turn; counted on
 
 **After a fix, only the reader whose blocking finding it answers reads again, and it reads
 the fix's commits, not the whole PR:** the diff from the SHA it reviewed to the new head,
-with the answer to each of its findings, in a pack built as the first one was. Every other
-question is the merging session's own read of the same commits, and it starts that
+with the answer to each of its findings, in a pack built as the first one was. The pack
+carries the whole PR's list of deleted tests again, marking each whose behaviour the fix
+brings back: the fix's own diff cannot show them (#229). Every other question is the merging session's own read of the same commits, and it starts that
 reader's agent again only when the commits change behaviour the agent judged and the
 session cannot demonstrate the result itself. Measured on 2026-12-14 (#131): after one fix
 round, a tests re-run over the whole PR cost 8.2M input-token equivalents, and a code

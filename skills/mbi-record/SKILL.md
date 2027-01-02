@@ -170,8 +170,8 @@ need a larger context:
   «أنهِ الـ PR رقم 330 ثم أغلق الجلسة. أي مهمة بعده في جلسة جديدة».
 - **The piece is not done:** it is finished here, through as many automatic compactions as
   it takes. The owner chose «Auto compact» on 2026-12-22 (#220), because some lanes had
-  passed through 8 to 10 sessions: «… الجلسة تنهى عملها لا تسلمه لاكتر من جلسة …». A session
-  hands over an unfinished piece only when the owner asks.
+  passed through 8 to 10 sessions: «… الجلسة تنهى عملها لا تسلمه لاكتر من جلسة …». It hands
+  over only when its piece is done.
 
 **At the first stopping point after about 300k** (a step ended, a push, a posted review),
 **the session makes the record current, then goes on working:** every decision so far word
@@ -183,12 +183,19 @@ what it loses. Above that size the session starts no new piece of work.
 `tools/context_line.py`, installed in the user's settings, reads the last call's context
 after each tool call and each prompt. Past about 300k it says so once, and again every 25k.
 
-**The line has to sit below the point where the app compacts,** about 32k under
-`autoCompactWindow` in the user's settings: measured at 368k for a window of 400k (#198) and
-at 268k for one of 300k. With the window at 300k, sessions went into a compaction with no
-warning, and had little room to work: measured on 2027-01-02, a session came out of one
-compaction at about 153k and reached the next 17 calls later. The owner set 400k that day. A
-change to the window is the owner's, and the hook's line moves with it.
+**The line has to sit below the point where the app compacts,** about 33k under the
+session's window: near 367k for 400k, and 267k for 300k. With the window at 300k, sessions
+went into a compaction with no warning, and had little room to work: measured on 2027-01-02,
+a session came out of one compaction at about 153k and reached the next 17 calls later. That
+day the owner set 400k for every session, and 1M for the session that coordinates the others.
+
+**The window is the owner's to set, and where it is set matters.** A session keeps the window
+it started with, so a change to `autoCompactWindow` in the user's settings reaches only
+sessions that start later. `/autocompact <tokens>`, which only the owner types, changes the
+session it is typed in once the running turn ends, and writes the user's settings too. **A
+session that compacts again and again and does nothing else has a window smaller than what it
+holds after a compaction.** On 2027-01-02 one had 100k, and held about 210k after each. Its
+window is read with the usage tool, and the cure is a larger one.
 
 **What a large context costs:** a call above 250k cost 2.5 times one at 100k (#132), and the
 first turn after the prompt cache lapses — an hour idle in the desktop app, less on extra

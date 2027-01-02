@@ -162,8 +162,8 @@ When the owner asks for it («راجع PR <N>»):
    on one's own PR.
    - Each finding goes on its line, and its comment opens with its rank: **must fix** or
      **should fix**. A finding with no line goes in the summary.
-   - An **optional** becomes an issue, as `mbi-review` says. The summary links it, and the
-     builder is not asked to fix it in this PR.
+   - The **optionals** go in one issue, as `mbi-review` says. The summary links it, and the
+     builder is not asked to fix them in this PR.
    - Each comment asks for the change and the test that proves it, and leaves out how the
      reviewer found it. Measured on 2026-12-13: a summary that said the reviewer had traced
      mutants by hand got a builder that wrote a mutation harness of its own, and its round
