@@ -35,8 +35,6 @@ In the other way of working, Claude runs the builder itself, inside the session.
   to know what to build. Where it has to follow existing code, name the function or the
   file to mirror.
 
-- **Which builder gets it** is `mbi-assign`'s table.
-
 ## 2. Write the issue
 
 Title: an imperative sentence of what gets built, under 70 characters. Body:
@@ -209,7 +207,6 @@ When a PR is clean, or stopped, add one comment to the builder's log: the issue
 (`gh issue list -R muhammadbayoumi/mbi-skills --state all --search "Builder log in:title"`),
 and create it only once. The comment gives:
 - the PR, the task's size, and the rounds it took to be clean;
-- the PR's line for `mbi-assign`'s ledger, last;
 - each must fix and should fix, with its cause:
   - **task**: the issue was unclear, wrong or incomplete;
   - **rule**: the builder broke the delivery block or the task's scope;

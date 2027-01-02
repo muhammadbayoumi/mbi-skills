@@ -47,19 +47,19 @@ one, simple work its session's own read. `mbi-review` says which is which.
 
 **What each row rests on,** so that nobody takes a habit for a measurement:
 
-- **ChatGPT before GLM for builds, for its time and not for its code.** In the first ledger (34
-  and 62 builds) the median build took ChatGPT 14 minutes and GLM 31, and GLM loses a run that
+- **ChatGPT before GLM for builds, for its time and not for its code.** In the first ledger (35
+  and 62 builds) the median build took ChatGPT 15 minutes and GLM 31, and GLM loses a run that
   reaches its turn limit before it commits. Most faults of both came from the task's text. Of
   the builder's own, ChatGPT had more: 0.5 a task against 0.1. So GLM is a full stand-in, and
   the better first choice where time does not press. **Do not compare their `first time` numbers:** in mid-December a finding went back
   to GLM, and later the reviewer mended it on the branch. Only `blocking`, `own` and `minutes`
   compare.
-- **ChatGPT at `medium`.** Every ChatGPT build in the first ledger whose effort is known ran at
-  it. Nothing in the ledger says yet what `high` or `xhigh` buys. So name the effort in the
+- **ChatGPT at `medium`.** Every ChatGPT build in the first ledger with an effort in its line ran
+  at it. Nothing in the ledger says yet what `high` or `xhigh` buys. So name the effort in the
   command: a default in a settings file changes unseen.
 - **ChatGPT is checked closely** all the same («راجع ورا chatgpt كتير لانه بيسهو»). Two builds of
-  more than a thousand lines, not finished when this was written, came back with eight and
-  twelve findings (Xadd-in#3205, Xadd-in#3208). That is why a large build is split.
+  more than a thousand lines came back from their first full read with eight and twelve
+  findings (Xadd-in#3205, Xadd-in#3208). That is why a large build is split.
 - **Antigravity last, and small.** Two tasks: 81 and 144 seconds, nothing that blocked, and 7 %
   and 12 % of its weekly limit. It edits files and runs nothing, so a fault that only a run
   shows is the session's to find.
