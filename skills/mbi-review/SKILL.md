@@ -543,16 +543,16 @@ picture stays in the context and is read again on every later turn; counted on
 the fix's commits, not the whole PR:** the diff from the SHA it reviewed to the new head,
 with the answer to each of its findings, in a pack built as the first one was. The pack
 carries the whole PR's list of deleted tests again, marking each whose behaviour the fix
-brings back: the fix's own diff cannot show them (#229). Every other question is the merging session's own read of the same commits, and it starts that
-reader's agent again only when the commits change behaviour the agent judged and the
-session cannot demonstrate the result itself. Measured on 2026-12-14 (#131): after one fix
-round, a tests re-run over the whole PR cost 8.2M input-token equivalents, and a code
-quality re-run 3.3M.
-In the rules files named at the end of this section, **a fix of 50 changed lines or fewer is
-read by the merging session itself**, which says so in a comment on the PR, and no agent
-runs again; above 50, the cold read runs again only when the fix changes what a rule tells
-a session to do, not only its words. The owner set this on 2026-12-14, «أيوه، بعد #67»:
-on #67, the re-runs after fixes of 2 to 58 lines spent more tokens than the two first passes.
+brings back: the fix's own diff cannot show them (#229). Every other question is the merging
+session's own read of the same commits, and it starts that reader's agent again only when
+the commits change behaviour the agent judged and the session cannot demonstrate the result
+itself. Measured on 2026-12-14 (#131): after one fix round, a tests re-run over the whole PR
+cost 8.2M input-token equivalents, and a code quality re-run 3.3M. In the rules files named
+at the end of this section, **a fix of 50 changed lines or fewer is read by the merging
+session itself**, which says so in a comment on the PR, and no agent runs again; above 50,
+the cold read runs again only when the fix changes what a rule tells a session to do, not
+only its words. The owner set this on 2026-12-14, «أيوه، بعد #67»: on #67, the re-runs after
+fixes of 2 to 58 lines spent more tokens than the two first passes.
 
 **Eight agents is the ceiling for one PR.** Needing more is evidence the change is too big
 to review — the same answer the line-count rule already gives. What the readers and the

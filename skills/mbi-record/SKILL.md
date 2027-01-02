@@ -196,9 +196,10 @@ it started with, so a change to `autoCompactWindow` in the user's settings reach
 sessions that start later. `/autocompact <tokens>`, which only the owner types, changes the
 session it is typed in once the running turn ends, and writes the user's settings too. So
 after one session is given a window of its own, the settings are put back to the window the
-owner set for the rest. **A session that compacts again and again and does nothing else has a window smaller than what it
-holds after a compaction.** On 2027-01-02 one had 100k, and held about 210k after each. Its
-window is read with the usage tool, and the cure is a larger one.
+owner set for the rest. **A session that compacts again and again and does nothing else has
+a window smaller than what it holds after a compaction.** On 2027-01-02 one had 100k, and
+held about 210k after each. Its window is read with the usage tool, and the cure is a larger
+one.
 
 **What a large context costs:** a call above 250k cost 2.5 times one at 100k (#132), and the
 first turn after the prompt cache lapses — an hour idle in the desktop app, less on extra

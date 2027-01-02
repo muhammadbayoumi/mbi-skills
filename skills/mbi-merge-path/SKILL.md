@@ -38,10 +38,10 @@ the trunk had moved again. One PR needed three tries. The owner approved a diffe
      green you have, unless the trunk has since changed one of the PR's files. Its
      commands and its cases are there, and are not repeated here.
 5. **The guard.** `mbi-review`'s step 7: wait for CI on the trunk's merge commit, and if it
-   is red, revert your own merge, or re-run once where that step allows it. With a queue, the guard should find green, because the
-   queue already tested that exact commit. Red there means a flaky test or a push that
-   bypassed the queue, and it is filed. Then steps 8 and 9: the issues the merge finished,
-   and the session's own size.
+   is red, revert your own merge, or re-run once where that step allows it. With a queue,
+   the guard should find green, because the queue already tested that exact commit. Red
+   there means a flaky test or a push that bypassed the queue, and it is filed. Then steps 8
+   and 9: the issues the merge finished, and the session's own size.
 6. **No release.** A merge never releases. See *Releases are not merges*.
 
 **Who merges, and when,** is the profile's section 4, and nowhere else: `mbi-delegate`
