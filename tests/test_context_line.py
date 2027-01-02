@@ -49,8 +49,16 @@ def test_past_the_line_tells_the_session_and_the_owner(tmp_path):
     out = run(tmp_path, transcript(tmp_path, call(312_000)), event="UserPromptSubmit")
     assert out["hookSpecificOutput"]["hookEventName"] == "UserPromptSubmit"
     assert "312k" in out["hookSpecificOutput"]["additionalContext"]
-    assert "hand over" in out["hookSpecificOutput"]["additionalContext"]
     assert "312k" in out["systemMessage"]
+
+
+def test_the_message_is_the_owner_s_choice_of_auto_compact(tmp_path):
+    # #220: make the record current and go on. The #198 message told it to hand over or stop.
+    said = run(tmp_path, transcript(tmp_path, call(312_000)))["hookSpecificOutput"]["additionalContext"]
+    assert "bring the record up to date" in said
+    assert "Then go on with the piece you are in" in said
+    assert "Do not hand it over unfinished" in said
+    assert "/compact" not in said
 
 
 def test_once_then_every_step(tmp_path):
