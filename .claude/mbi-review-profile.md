@@ -33,6 +33,11 @@ The architecture dimension says which of these it opened:
 The skill's four parts: none. This repository builds no product, so it needs no dependency
 test.
 
+What weighs **important** here beyond the skill's own row: `tools/context_line.py`, which
+runs after every tool call of every session, and the builder launcher, which keeps the
+session's credentials out of the builder's tools. A `SKILL.md` or a profile takes the one
+pass the skill gives rules files, whatever its weight.
+
 ## 3. The real scale the performance dimension judges against
 
 There is none. Two Markdown files and one test module, read once at session start. **Say
@@ -55,8 +60,10 @@ with no install step**, so any change to a skill's rules earns a cold read. A ch
 
 ## 6. The record
 
-`gh issue list --search` before a pass, `gh issue create` for every *optional* that
-survives it, and the argument in the PR body beside its own diff.
+`gh issue list --search` before a pass, one `gh issue create` for the *optionals* that
+survive it, and the argument in the PR body beside its own diff.
+
+The known-flake list: none. Every red on `main` is a revert.
 
 ## Also, because the tests dimension acts on it
 

@@ -18,8 +18,9 @@ nothing and comes back clean.
 
 The trunk is the branch pull requests merge into; the commands below write `main`.
 
-Five dimensions, and every review covers all five: a dimension the table in *What a pass
-may spend* gives no reviewer is the merging session's own.
+Five dimensions, and every review covers all five, whether three readers share them, one
+reader takes them all, or the session reads its own diff: *What a pass may spend* says
+which.
 
 - **architecture** — boundaries, coupling, data flow, bottlenecks, single points of
   failure, the security surface. Name the controls you opened the lines for: the
@@ -33,15 +34,21 @@ may spend* gives no reviewer is the merging session's own.
 - **tests** — coverage gaps, assertion strength, missing edge cases, untested failure
   paths. The strongest finding here is a vacuous guard: a test that still passes when the
   code it claims to protect is deleted or inverted. Name the mutation that survives.
-  Run the mutants with the runner beside this file, `${CLAUDE_SKILL_DIR}/mutants.py`,
-  never a loop written by hand. Its table is the PR's kept-failures table, and goes in
-  the PR body: one row for each mutant listed, with its outcome. A KILLED row is a test
-  seen failing; every other row says why its mutant showed nothing.
+  Where the weight calls for broken guards (*What a pass may spend*), run the mutants with
+  the runner beside this file, `${CLAUDE_SKILL_DIR}/mutants.py`, never a loop written by
+  hand. Its table is the PR's kept-failures table, and goes in the PR body: one row for
+  each mutant listed, with its outcome. A KILLED row is a test seen failing; every other
+  row says why its mutant showed nothing. A survivor is called equivalent only after a
+  search for every reader of the value it changes, each shown not to reach an output.
   Two weak guards to name as such: a test that only asserts a string appears in a source
   file catches the string's deletion, never the string ceasing to take effect; and a
   browser test that reads an animated or measured value once (a colour under a
   transition, a size before layout settles) passes on a fast machine and fails on a slow
   one, so it waits, with a bound, for the expected value instead.
+  **A test the PR deletes is named in the PR, with where its behaviour is pinned now,** or
+  with the source that removes the behaviour. The reader lists the deleted tests itself,
+  from the whole PR's diff, and a fix that brings a behaviour back brings its test back: on
+  Xadd-in#1626 nobody looked, and the gap was found after the merge (#229).
 - **performance** — N+1 and query patterns, memory, caching, slow paths. Judge against
   the profile's real scale, never a fixture.
 - **requirements** — whether the change does what was asked: all of it, and nothing
@@ -54,9 +61,18 @@ may spend* gives no reviewer is the merging session's own.
   false. A departure is fixed or put to the owner, never accepted for them. A change with
   no source to judge against is reported unchecked, never clean, and put to the owner too.
 
-Rank every finding **must fix** · **should fix** · **optional** · **not an issue**, and
-**report nothing rather than pad it**. A padded review spends a pass and teaches the next
-session to discount the output.
+Rank every finding, and **report nothing rather than pad it**. A padded review spends a
+pass and teaches the next session to discount the output. **Only a fault the user or the
+next task would meet blocks a merge** (the owner's gate, 2026-12-23 and 2026-12-26,
+Xadd-in#328), so the rank says who meets it:
+
+- **must fix** — the user meets it: a wrong number or drawing, a crash, lost input, a wrong
+  refusal, a licence or access check that lets through what it must refuse, a secret or
+  private data exposed, or a page that departs from what the owner approved.
+- **should fix** — the next task meets it: a guard that protects nothing, a second place
+  that decides the same rule, a piece in the wrong one of *The four parts*.
+- **optional** — anything else, such as naming, structure or wording. It starts no round.
+- **not an issue.**
 
 A reviewer reads the diff and the repository. The PR body is a claim to check against
 them, never a defence that settles a finding.
@@ -139,15 +155,14 @@ One dimension at a time, stopping after each for their word. Each issue is put t
    unfiltered `on: push` doubles most rows, and it exits non-zero while any duplicate is
    still pending, which reads as red on a head that is green. Take `headRefOid`, then
    read the check-runs for that exact SHA and require each context by name.
-2. **Reviewers after the green, never before it, and only as many as the change earns**
-   — see *What a pass may spend*. Each covers one dimension over the same diff. A panel
-   launched at a head whose CI then goes red bought nothing.
-3. **An adversary attacks what they returned** — at 601–1000 changed lines, the one size
-   the table in *What a pass may spend* gives adversaries. It opens every cited `file:line`,
-   kills what the line does not support, demands a demonstration for every must fix, and then
-   reads the change cold to find what every reviewer walked past. It records **every kill
-   with its reason** — its own success metric is killing findings, so the kill list is
-   the only record of its false negatives. **At every size**, a finding that something is
+2. **Reviewers after the green, never before it, and only as many as the change's weight
+   earns** — see *What a pass may spend*. Each asks its own question of the same diff. A
+   panel launched at a head whose CI then goes red bought nothing.
+3. **Every finding on important work is tried before it is believed.** The merging session
+   tries it, or an adversary agent where the session cannot. Whoever tries it opens every
+   cited `file:line`, kills what the line does not support, and demands a demonstration for
+   every blocking finding. It records **every kill with its reason**: the kill list is the
+   only record of a true finding thrown away. **At every weight**, a finding that something is
    unused, dead or has no caller is believed only after a search of the whole tree — every
    surface the profile names, the authored sources and their generated copies, and the
    later branches of a stack — because a reviewer reads the files around the diff, and the
@@ -155,8 +170,8 @@ One dimension at a time, stopping after each for their word. Each issue is put t
 4. **Fix what survives, push, review again.** On a branch that is not yours, what the
    pass finds goes back to its author; the merging session pushes no behaviour change it
    did not write.
-5. **Clean means no must fix and no should fix.** An *optional* becomes a recorded issue
-   — never a fix in the same PR.
+5. **Clean means no must fix and no should fix.** A round that ends with neither ends the
+   gate. The *optionals* go in one issue for the whole PR, never in a fix in the same PR.
 6. **Merge on the green you have, unless the trunk has since changed one of the PR's
    files.** The owner chose this rule on 2026-12-17 («اوافق», mbi-skills#183). Xadd-in's
    trunk had taken 73 merges in a day, and a head that had to hold today's trunk kept
@@ -210,9 +225,9 @@ One dimension at a time, stopping after each for their word. Each issue is put t
      step finds ("N of N required status checks are expected"). There, too, merge the
      trunk into the head as above. The profile names what else a head behind the trunk
      fails.
-7. **After every merge, wait for CI on the trunk's merge commit. If it is red, revert
-   your own merge at once.** Each Bash call starts a fresh shell, so this block sets
-   every name it uses. Run it whole:
+7. **After every merge, wait for CI on the trunk's merge commit. If it is red, and not
+   only from a known flake, revert your own merge at once.** Each Bash call starts a fresh
+   shell, so this block sets every name it uses. Run it whole:
 
    ```bash
    merge=$(gh pr view <n> --json mergeCommit -q .mergeCommit.oid)
@@ -235,8 +250,16 @@ One dimension at a time, stopping after each for their word. Each issue is put t
    - **No run after 10 minutes** (this rule's own figure; a push run is usually listed
      within seconds): the guard did not run. File that as an issue and say so in the
      report.
-   - **A run red:** revert before doing anything else, whatever ran red before yours.
-     The owner's words are "reverts its own merge at once", with no exception:
+   - **A run red, and every failure in it is on the project's known-flake list:** re-run it
+     once, `gh run rerun <id> --failed`, and wait again. Green, and the merge stands. Red
+     again, and it is the next case. The owner chose this on 2026-12-23, «موافق على تلات
+     مراجعين وإعادة الفحص مرة واحدة» (Xadd-in#328): a known crash of the test host had
+     reverted a merge whose tree was the green head's own, at about 40 minutes (#228). The
+     profile says where the list is kept. Where it does not, search the project's record for
+     the list before reading that as none. A test, or a crash, joins it only with an open
+     issue of its own.
+   - **Any other run red, or a project with no such list:** revert before doing anything
+     else, whatever ran red before yours:
 
      ```bash
      git fetch origin
@@ -257,12 +280,19 @@ One dimension at a time, stopping after each for their word. Each issue is put t
      this gate again.
    The guard is part of the merge. A session that hands over before it ends puts the
    merge commit and its runs in the handover, and the next session finishes the guard.
-8. **After the merge, read the session's own size before taking the next PR.** The next
-   one is merged here only if it needs what this conversation holds — the parts of one
-   stack do — and never above about 300k: there the session compacts or hands over, as
-   `mbi-record` sets out under *The session's own size*. Counted on
-   2026-12-13: one session that merged PR after PR ran 3,061 turns, its context reached
-   966k, and it spent 1.33 billion tokens.
+8. **Once the trunk is green, close what the merge finished.** The owner asked for a skill
+   to do this on 2026-12-23, «اقفلهم مع تنبيه فى skill بعمل هذا الدور», when five finished
+   issues were found still open (#226). Read every issue the PR names, and each one's parent:
+   - **Its last part has merged:** close it, with a comment that lists each part and its
+     merge SHA.
+   - **A planned part is still to come:** the issue stays open. Once all that is left is a
+     leftover, that moves to an issue of its own, which the closing comment names.
+   - **An umbrella** closes when every issue it lists is closed.
+9. **Then read the session's own size before taking the next PR.** One that needs what this
+   conversation holds, as the parts of one stack do, is the same piece of work and is merged
+   here at any size. Any other goes to a new session, as `mbi-record` sets out under *The
+   session's own size*. Counted on 2026-12-13: one session that merged PR after PR ran 3,061
+   turns, its context reached 966k, and it spent 1.33 billion tokens.
 
 Rules that decide the outcome:
 
@@ -280,7 +310,8 @@ Rules that decide the outcome:
   5-reviewer gate. The rule changes where the words are kept. It does not change what the
   gate checks: each dimension, rank and demonstration stays as it is.
   - **One file per agent.** The file is `verdict-<agent>.md` in the review pack, where
-    `<agent>` is the dimension, `adversary-<finding id>`, or `cold-read`. Re-runs and
+    `<agent>` is the reader (`user`, `code`, `tests`, or `all` where one reader takes the
+    three), `adversary-<finding id>`, or `cold-read`. Re-runs and
     adversaries never share a file.
   - **A fixed shape.**
     - The first line is `verdict: <agent> · <model> · head <sha>`.
@@ -306,7 +337,7 @@ Rules that decide the outcome:
   - **A missing verdict file, or one for an old head, means no verdict was returned.**
     The report says why, as for the three causes above.
     - A pass that died or timed out runs again once, and the re-run counts toward the
-      agent ceiling below. If it fails again, the dimension is reported as failed.
+      agent ceiling below. If it fails again, its question is reported as failed.
     - A pass refused before it started is not re-run as it was. The report names the
       refusal, the same way as for the three causes above.
     - A file with no `end of verdict` from a reviewer that spent its hour budget is that
@@ -323,7 +354,7 @@ Rules that decide the outcome:
     ones it fixes on its own branch, or quotes into the fix list on a builder's PR.
     - Optionals are filed by a script that copies the `### OPTIONAL-` sections into the
       issue, unread.
-    - A dimension that came back clean needs nothing more than its posted comment.
+    - A reader that came back clean needs nothing more than its posted comment.
   - **Not for a run-only agent.** An agent whose task is to run what its brief lists (the
     cheaper model below) still returns its output whole. The orchestrator checks that
     output for itself.
@@ -335,8 +366,8 @@ Rules that decide the outcome:
   in one merging session. Where the app watches the PR and wakes the session, let it;
   otherwise run one bounded wait in the background — `timeout 3600 gh pr checks <n>
   --watch` (Git Bash) — and let its exit wake the session. The wait only wakes it: the
-  green is still read by head SHA, as step 1 says. Above about 300k a session waits on
-  nothing, and decides first (step 8).
+  green is still read by head SHA, as step 1 says. Before the wait starts, the work is on
+  GitHub with what it waits on, as `mbi-record` says under *Before any wait*.
 - **Review a part of a stack where it will run.** A part that nothing loads yet — a
   renderer, a stylesheet, a module the next part wires in — passes every test at its own
   head, because no test reaches it. Its reviewers also run their probes against the top
@@ -411,20 +442,34 @@ the record, the twin search, the green and its own read. The report names each d
 that waits and the reset it waits for, and the owner's word starts them sooner. A session
 with no usage tool says so in the report.
 
-**How many, from the lines changed outside the tests and fixtures:**
+**How strong, from the work's weight, not its line count.** The owner, 2026-12-26
+(Xadd-in#328): «المراجعة على حسب الشغل يعنى شغل مهم لازم مراجعة قوية شغل بسيط مراجعة بسيطة».
+It replaces the count of reviewers by changed lines:
 
-| changed | reviewers |
-|---|---|
-| ≤ 50 | **none** — read it and run the mutations yourself |
-| 51–200 | 1–2, the dimensions the diff actually touches |
-| 201–600 | 5, one per dimension |
-| 601–1000 | 5, plus one adversary per **surviving** finding |
-| > 1000 | split first, by the rule above |
+| weight | what it is | review |
+|---|---|---|
+| **important** | a licence or an access check; saving or reading the user's project or data; a calculated result; a number or a dimension put in an output; what opens a page inside a host program, or closes and restores the program; a shared part others build on; whatever else the profile names | **three readers** — user, code, tests. Each finding is tried (step 3), the guards are broken on purpose, and the affected cases are compared before and after |
+| **ordinary** | a new page or control, a warning, a settings row, a move of code that changes no result | **one reader** for all three questions |
+| **simple** | about 50 changed lines or fewer with no change to a result; words, documents or tests only | **none** — the session reads its own diff once |
 
-**The table sizes the fan-out and nothing else.** Steps 0 and 1 — the record, the twin
-search, and the green proved by head SHA — run at every size including **none**: they are
-the cheapest checks in the gate, and no reviewer buys any of them. At the **none** row the
-merging session runs the twin search itself, before its own mutations.
+- **In doubt, take the heavier one.** The PR says its weight in one line, with the reason.
+- **The three questions, over the five dimensions:**
+  - **user** — requirements: does the change do what its source asked, in the product as
+    the user meets it?
+  - **code** — architecture, code quality and performance, read for faults that reach the
+    user or the next task. Seven of the 21 serious user-facing faults of 2026-12-21 to 23
+    were found only by a code quality or architecture reviewer (Xadd-in#328).
+  - **tests** — is each such behaviour pinned by a test, seen red first, and what did the
+    PR delete?
+- **Who the readers are is the project's:** Claude agents, unless the profile or the record
+  names another tool the owner chose. Whoever reads, the session checks each claim before
+  it acts on it.
+- Over 1,000 changed lines, split first, by the rule above.
+
+**The weight sets the readers and nothing else.** Steps 0 and 1 — the record, the twin
+search, and the green proved by head SHA — run at every weight, **simple** included: they
+are the cheapest checks in the gate, and no reviewer buys any of them. At the **simple**
+weight the merging session runs the twin search itself, before its own read.
 
 **A cold read is for a change that crosses a surface** — the profile names them — not
 for every pass.
@@ -464,8 +509,8 @@ and files on their own, and one round cost 14 to 17M input-token equivalents.
 **The model follows the question, never the budget.** The owner set this on 2026-12-14,
 asking for criteria rather than one cheaper model for every reviewer:
 - **Opus 5.5, the model the owner chose for judgment on 2026-12-14,** for every
-  dimension, and for the adversaries and the cold read where the table and the profile
-  call for them. Each of them judges, and a miss there is the one the gate exists to catch.
+  reader, and for an adversary or the cold read where step 3 or the profile calls for
+  one. Each of them judges, and a miss there is the one the gate exists to catch.
 - **A cheaper one (Sonnet)** only for an agent whose whole task is to run what its brief
   lists — a set of mutants, a count, a search — and to report the output as it came,
   which the orchestrator checks for itself before believing it. The table counts it like
@@ -494,28 +539,29 @@ the code and the tree, and take no picture of what a test or a query answers. Ev
 picture stays in the context and is read again on every later turn; counted on
 2026-12-13, one review dry run held over 500.
 
-**After a fix, only the dimensions whose findings the fix answers review it again, and
-they review the fix's commits, not the whole PR:** the diff from the SHA they reviewed to
-the new head, with the answer to each of their findings, in a pack built as the first one
-was. Every other dimension is the merging session's own read of the same commits, and it
-starts that dimension's agent again only when the commits change behaviour the agent
-judged and the session cannot demonstrate the result itself. Measured on 2026-12-14
-(#131): after one fix round, a tests re-run over the whole PR cost 8.2M input-token
-equivalents, and a code quality re-run 3.3M.
-In the rules files named at the end of this section, **a fix of 50 changed lines or fewer is
-read by the merging session itself**, which says so in a comment on the PR, and no agent
-runs again; above 50, the cold read runs again only when the fix changes what a rule tells
-a session to do, not only its words. The owner set this on 2026-12-14, «أيوه، بعد #67»:
-on #67, the re-runs after fixes of 2 to 58 lines spent more tokens than the two first passes.
+**After a fix, only the reader whose blocking finding it answers reads again, and it reads
+the fix's commits, not the whole PR:** the diff from the SHA it reviewed to the new head,
+with the answer to each of its findings, in a pack built as the first one was. The pack
+carries the whole PR's list of deleted tests again, marking each whose behaviour the fix
+brings back: the fix's own diff cannot show them (#229). Every other question is the merging
+session's own read of the same commits, and it starts that reader's agent again only when
+the commits change behaviour the agent judged and the session cannot demonstrate the result
+itself. Measured on 2026-12-14 (#131): after one fix round, a tests re-run over the whole PR
+cost 8.2M input-token equivalents, and a code quality re-run 3.3M. In the rules files named
+at the end of this section, **a fix of 50 changed lines or fewer is read by the merging
+session itself**, which says so in a comment on the PR, and no agent runs again; above 50,
+the cold read runs again only when the fix changes what a rule tells a session to do, not
+only its words. The owner set this on 2026-12-14, «أيوه، بعد #67»: on #67, the re-runs after
+fixes of 2 to 58 lines spent more tokens than the two first passes.
 
 **Eight agents is the ceiling for one PR.** Needing more is evidence the change is too big
-to review — the same answer the line-count rule already gives. At 601–1000 lines it leaves
-three adversaries, and more surviving findings than that are shared among the three.
+to review — the same answer the line-count rule already gives. What the readers and the
+cold read leave is for adversaries, and more findings than that are shared among them.
 
 Documentation-only changes are exempt — **except the rules document, every `SKILL.md` and
 every `.claude/<skill>-profile.md`**. Those are rules a session obeys, not documentation, and
-deleting one is a change to them. Their lines are not counted in the table above: whatever
-their size, they take one pass, not the loop. That pass is the merging session's own read
+deleting one is a change to them. The table above does not weigh them: whatever their size,
+they take one pass, not the loop. That pass is the merging session's own read
 up to 50 lines and one reviewer above that, and it asks:
 - does it do what its source asked, and nothing else?
 - does the edit weaken a control?
