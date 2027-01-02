@@ -147,6 +147,29 @@ The owner's rule, 2026-12-14 (Xadd-in#358): «خلى الاصدارات لجلس
   release notes as the one file `mbi-review`'s step 6 exempts from its overlap list
   (mbi-skills#185).
 
+## The architecture every project follows
+
+One document holds the architecture of all the owner's projects: https://github.com/muhammadbayoumi/Xadd-in/blob/main/docs/platform/architecture.md.
+Every agent reads it before it plans or builds, in any project, without being told each time.
+The owner's words, 2027-01-02: «يكون فى مسار واضح بين كل مشاريعى مش كل مشروع انبه».
+
+- **Each project points to it, and none copies it.** The pointer is the document's full
+  address in `AGENTS.md` at the repository's root, with the order to read it before planning
+  or building. Codex and Antigravity read that file by themselves, and `mbi-delegate`'s
+  launcher tells its builder to follow it.
+- **Claude Code reads `AGENTS.md` by itself only where there is no `CLAUDE.md`**
+  ([its memory page](https://code.claude.com/docs/en/memory), read 2027-01-02). A project
+  with a `CLAUDE.md` puts the line `@AGENTS.md` in it, or, where `AGENTS.md` is generated
+  from it, the address itself. A `GEMINI.md` is not needed.
+- **A test in the project's own suite holds the pointer,** and CI runs it. It fails when
+  `AGENTS.md` loses the address, or an existing `CLAUDE.md` loses the import. Watch it fail
+  once. It needs no network, so it does not check that the document is still there.
+- **`architecture_pointer.py` beside this file** checks one checkout (`--repo <folder>`), or
+  every repository of a login (`--owner <login>`), which also finds a project that never had
+  the pointer or its test.
+- **A builder with no network cannot open the address,** so its task carries the part it
+  needs, as `mbi-handoff` says.
+
 ## The first day
 
 A new project runs this once, in order. Each step that is a decision goes to the owner
@@ -168,7 +191,10 @@ through `mbi-ask`.
 5. **Add the dependency test before the first feature,** with a row for each assembly or
    package, as `mbi-review` sets out under *The four parts*. The CI of step 2 runs it. An
    older repository that has none adds it before its next feature.
-6. **Put the path on the project's record,** as `mbi-record` says: an issue that states the
+6. **Add the architecture pointer and its test,** as *The architecture every project
+   follows* says, in the first pull request that holds code. `architecture_pointer.py --repo`
+   exits 0 on it.
+7. **Put the path on the project's record,** as `mbi-record` says: an issue that states the
    path chosen and quotes the owner's answer word for word, linked from the profile.
 
 ## Moving a repository to get a queue

@@ -50,6 +50,9 @@ One or two sentences: what the change is for.
 **What to build**
 1. Each rule, numbered, with its exact inputs and outputs.
 
+**Architecture**
+- Which part each file is, and the architecture's rules this task must keep.
+
 **Tests**
 - Each case by name: the input and the expected result, the refusals included.
 
@@ -67,6 +70,10 @@ About N lines of code and M of tests.
 (the block below, filled in)
 ```
 
+- **Carry the architecture the task needs.** The document is at the address `mbi-merge-path`
+  gives under *The architecture every project follows*. A builder run by `mbi-delegate` has
+  no network, so quote the rules that bind these files word for word, with the address and
+  the commit they were read at. Only those rules, never the whole document.
 - **Spell out characters, ranges and edge cases.** "Spaces" is not a rule. Say U+0020
   only, or U+0020 and U+00A0, and what a tab or a line break does. Measured on
   2026-12-13: a task said "spaces" and "digits", the builder chose for itself, and every

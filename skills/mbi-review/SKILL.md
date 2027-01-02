@@ -63,6 +63,12 @@ them, never a defence that settles a finding.
 
 ## The four parts
 
+This section is the part of the owner's platform architecture that a review checks. The
+whole document is https://github.com/muhammadbayoumi/Xadd-in/blob/main/docs/platform/architecture.md:
+read it before planning or reviewing a feature, a new assembly or package, or a change that
+moves code between parts. Where the two disagree, the document wins, and the difference is
+recorded with `mbi-feedback`.
+
 The owner's rule for every project, 2026-12-26 (mbi-skills#231): «طريقة البناء الموحدة برده
 لازم تبقى عامة على كل المشاريع فكرة الفصل الى حددناه علشان متتنسيش بالخطا». Before code is
 added or moved, each piece is placed in one part:
