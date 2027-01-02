@@ -15,6 +15,8 @@ outside; that is `mbi-handoff`, which this skill shares its issue and its review
   posts the builder's answers.
 - **The owner** decides. Who merges is `mbi-merge-path`'s *Who merges, and when*.
 
+**Which builder gets the task** is `mbi-assign`'s table. This skill starts when that is GLM.
+
 ## 1. Before the first run
 
 - **The key is the owner's to set, never the session's, and never through the chat.** A
