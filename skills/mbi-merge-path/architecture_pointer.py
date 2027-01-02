@@ -18,38 +18,45 @@ from concurrent.futures import ThreadPoolExecutor
 
 ADDRESS = "https://github.com/muhammadbayoumi/Xadd-in/blob/main/docs/platform/architecture.md"
 # Antigravity reads a rule file up to 24 KB, and Codex stops at 32 KiB: a pointer below that
-# is in the file and never read.
+# is in the file and never read. Claude Code has no such limit.
 READ_BYTES = 24_000
-# What no agent takes as a rule: an HTML comment, and a fenced block.
-UNREAD = re.compile(r"<!--.*?-->|^(`{3,}|~{3,}).*?^\1[ \t]*$", re.S | re.M)
-IMPORT = re.compile(r"^@(?:\./)?AGENTS\.md[ \t]*$", re.M)
+# AGENTS.override.md takes the place of AGENTS.md for Codex. Claude Code reads both of its
+# files, and an import in one is relative to that file.
+IMPORTS = {"CLAUDE.md": r"(?:\./)?AGENTS\.md", ".claude/CLAUDE.md": r"\.\./AGENTS\.md"}
+FILES = ("AGENTS.md", "AGENTS.override.md", *IMPORTS)
+# What no agent takes as a rule: an HTML comment, and a fenced block. One left open runs to
+# the end of the file.
+UNREAD = re.compile(r"<!--.*?(?:-->|\Z)|^[ \t]*(`{3,}|~{3,}).*?(?:^[ \t]*\1[`~]*[ \t]*$|\Z)", re.S | re.M)
+INLINE_CODE = re.compile(r"`[^`\n]+`")
+END = r"(?![\w/-]|\.\w)"
 
 
-def read_part(text: str) -> str:
-    head = text.replace("\r\n", "\n").encode("utf-8")[:READ_BYTES].decode("utf-8", "ignore")
-    return UNREAD.sub("", head)
+def gives_address(text: str) -> bool:
+    return bool(re.search(re.escape(ADDRESS) + END, UNREAD.sub("", text)))
 
 
-def problems(agents: str | None, claude: str | None) -> list[str]:
-    """What is missing, from the text of the two files; None is a file that is not there."""
-    found = []
-    if agents is None:
-        found.append("no AGENTS.md")
-    elif ADDRESS not in read_part(agents):
-        found.append(f"AGENTS.md does not give the address in its first {READ_BYTES} bytes")
+def problems(files: dict[str, str | None]) -> list[str]:
+    """What is missing, from the text of each of FILES; None is a file that is not there."""
+    text = {name: t.removeprefix("\ufeff").replace("\r\n", "\n") for name, t in files.items() if t is not None}
+    found = [] if "AGENTS.md" in text else ["no AGENTS.md"]
+    for name in ("AGENTS.md", "AGENTS.override.md"):
+        if name in text and not gives_address(text[name].encode("utf-8")[:READ_BYTES].decode("utf-8", "ignore")):
+            found.append(f"{name} does not give the address in its first {READ_BYTES} bytes")
     # Claude Code reads AGENTS.md by itself only where there is no CLAUDE.md.
-    if claude is not None:
-        text = read_part(claude)
-        if ADDRESS not in text and not IMPORT.search(text):
-            found.append("CLAUDE.md neither imports AGENTS.md (a line `@AGENTS.md`) nor gives the address")
+    claude = [name for name in IMPORTS if name in text]
+    if claude and not any(
+            gives_address(text[name])
+            or re.search(r"(?<![\w/@.])@" + IMPORTS[name] + END, INLINE_CODE.sub("", UNREAD.sub("", text[name])))
+            for name in claude):
+        found.append(f"{' and '.join(claude)} neither imports AGENTS.md nor gives the address")
     return found
 
 
 def of_folder(folder: pathlib.Path) -> list[str]:
     if not folder.is_dir():
         raise OSError(f"{folder} is not a folder")
-    return problems(*((folder / name).read_text(encoding="utf-8") if (folder / name).is_file() else None
-                      for name in ("AGENTS.md", "CLAUDE.md")))
+    return problems({name: (folder / name).read_text(encoding="utf-8") if (folder / name).is_file() else None
+                     for name in FILES})
 
 
 def gh(*args: str) -> str:
@@ -67,7 +74,7 @@ def of_github(repo: str) -> list[str]:
             if "HTTP 404" in str(e):
                 return None
             raise
-    return problems(text("AGENTS.md"), text("CLAUDE.md"))
+    return problems({name: text(name) for name in FILES})
 
 
 def main(argv: list[str] | None = None) -> int:

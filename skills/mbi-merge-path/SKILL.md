@@ -153,20 +153,23 @@ One document holds the architecture of all the owner's projects: https://github.
 Every agent reads it before it plans or builds, in any project, without being told each time.
 The owner's words, 2027-01-02: «يكون فى مسار واضح بين كل مشاريعى مش كل مشروع انبه».
 
-- **Each project points to it, and none copies it.** The pointer is the document's full
-  address in `AGENTS.md` at the repository's root, with the order to read it before planning
-  or building. Codex and Antigravity read that file by themselves, and `mbi-delegate`'s
+- **Each repository that builds a product points to it, and so does mbi-skills, whose skills
+  send sessions there. None copies it.** The pointer is the document's full address in
+  `AGENTS.md` at the repository's root, with the order to read it before planning or
+  building. Codex and Antigravity read that file by themselves, and `mbi-delegate`'s
   launcher tells its builder to follow it.
 - **Claude Code reads `AGENTS.md` by itself only where there is no `CLAUDE.md`**
   ([its memory page](https://code.claude.com/docs/en/memory), read 2027-01-02). A project
   with a `CLAUDE.md` puts the line `@AGENTS.md` in it, or, where `AGENTS.md` is generated
   from it, the address itself. A `GEMINI.md` is not needed.
-- **A test in the project's own suite holds the pointer,** and CI runs it. It fails when
-  `AGENTS.md` loses the address, or an existing `CLAUDE.md` loses the import. Watch it fail
-  once. It needs no network, so it does not check that the document is still there.
+- **A test in the project's own suite holds the pointer.** It is one of the tests that cover
+  docs, so CI runs it on a docs-only change too: the change that deletes the pointer is one.
+  It fails when `AGENTS.md` loses the address, or when an existing `CLAUDE.md` has neither
+  the import nor the address. Watch it fail once. It needs no network, so it does
+  not check that the document is still there.
 - **`architecture_pointer.py` beside this file** checks one checkout (`--repo <folder>`), or
   every repository of a login (`--owner <login>`), which also finds a project that never had
-  the pointer or its test.
+  the pointer. It does not look for the project's test.
 - **A builder with no network cannot open the address,** so its task carries the part it
   needs, as `mbi-handoff` says.
 
@@ -176,24 +179,23 @@ A new project runs this once, in order. Each step that is a decision goes to the
 through `mbi-ask`.
 
 1. **Read what the repository can have,** with the command above.
-2. **Write the CI** as *The CI a merge waits on* says, with `merge_group` included, and the
-   release workflow as *Releases are not merges* says. This is the project's first pull
-   request after its skeleton.
-3. **Put branch protection to the owner** as *Branch protection: the owner's action* says.
+2. **Add the architecture pointer to the skeleton,** before anything is planned, as *The
+   architecture every project follows* says. `architecture_pointer.py --repo` exits 0 on it.
+3. **Write the CI** as *The CI a merge waits on* says, with `merge_group` included, and the
+   release workflow as *Releases are not merges* says. It runs the pointer's test.
+   This is the project's first pull request after its skeleton.
+4. **Put branch protection to the owner** as *Branch protection: the owner's action* says.
    Where the repository is on a user account, "move it into an organization" is among the
    options, with what the move changes. In the same `mbi-ask`, ask who merges a pull
    request once the gate is clean, and whether without waiting for the owner's word, and
    which session cuts releases. Those answers are the profile's sections 4 and 5.
-4. **Write `.claude/mbi-merge-path-profile.md`** from the template, with the owner's
+5. **Write `.claude/mbi-merge-path-profile.md`** from the template, with the owner's
    answers. Also write the project's `mbi-review` profile, whose section on the merge
    names what else a head behind the trunk fails, and whose section 2 names the project's
    four parts.
-5. **Add the dependency test before the first feature,** with a row for each assembly or
-   package, as `mbi-review` sets out under *The four parts*. The CI of step 2 runs it. An
+6. **Add the dependency test before the first feature,** with a row for each assembly or
+   package, as `mbi-review` sets out under *The four parts*. The CI of step 3 runs it. An
    older repository that has none adds it before its next feature.
-6. **Add the architecture pointer and its test,** as *The architecture every project
-   follows* says, in the first pull request that holds code. `architecture_pointer.py --repo`
-   exits 0 on it.
 7. **Put the path on the project's record,** as `mbi-record` says: an issue that states the
    path chosen and quotes the owner's answer word for word, linked from the profile.
 

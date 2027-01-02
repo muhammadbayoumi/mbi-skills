@@ -80,8 +80,8 @@ Then three checks no session will ever report:
   project's own rules and in its own PR, never from here.
 - **The architecture pointer.** `python skills/mbi-merge-path/architecture_pointer.py --owner
   muhammadbayoumi` names each repository whose agents are not sent to the owner's platform
-  architecture. One that builds a product gets the pointer and its test in its own PR. For
-  the others, the sweep's record says why they need none.
+  architecture. One that has to, as `mbi-merge-path` says, gets the pointer and its test in
+  its own PR. For the others, the sweep's record says why they need none.
 - **The loader.** The skill format is Claude Code's, and it changes. Every transcript
   event carries the `version` that wrote it; when that has moved since the last sweep,
   read `CHANGELOG.md` in `anthropics/claude-code` between the two for skills — how

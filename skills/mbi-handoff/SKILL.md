@@ -51,7 +51,8 @@ One or two sentences: what the change is for.
 1. Each rule, numbered, with its exact inputs and outputs.
 
 **Architecture**
-- Which part each file is, and the architecture's rules this task must keep.
+- Which part each file is, and the architecture's rules this task must keep. They stand in for
+  the document `AGENTS.md` names, so do not open it.
 
 **Tests**
 - Each case by name: the input and the expected result, the refusals included.

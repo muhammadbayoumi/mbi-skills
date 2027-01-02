@@ -38,7 +38,8 @@ check it requires, and that "require branches to be up to date" is off.*
 ## 3. The CI a merge waits on
 
 *The workflow file and the name of the required gate check. How it decides that a change
-is docs-only: which paths count as docs, and which tests cover docs and run either way.
+is docs-only: which paths count as docs, and which tests cover docs and run either way, the
+architecture pointer's among them.
 Its triggers, `merge_group` included, and its concurrency. What else a head behind the
 trunk fails here is the `mbi-review` profile's, and is pointed to, not restated.*
 
