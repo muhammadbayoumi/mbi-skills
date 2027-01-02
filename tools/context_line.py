@@ -8,7 +8,7 @@ it, and it hands over only when its piece is done. The owner chose that on 2026-
 2026-12-18 and 12-19, before this hook, none stopped at 300k (#198). This hook is that line.
 
 THE LINE SITS BELOW THE COMPACTION, or it speaks too late. The app compacts about 33k under
-the session's window: near 367k for a window of 400k, and at 267k, before this line, for one
+the session's window: near 465k for a window of 500k, and at 267k, before this line, for one
 of 300k (measured 2027-01-02). `MBI_CONTEXT_LINE` moves the line.
 
 HOW. It is installed in the user's settings on PostToolUse and UserPromptSubmit. Claude

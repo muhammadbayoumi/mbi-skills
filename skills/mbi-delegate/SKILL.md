@@ -69,7 +69,8 @@ python "${CLAUDE_SKILL_DIR}/run_builder.py" --repo <clone> --gh-user <login> --i
 - `--dry-run` stops before the builder works. Add it the first time.
 - **One run per issue at a time.** The launcher works in `.claude/worktrees/builder-<N>`
   of the clone, `<N>` being the issue, in a `--pr` round too. It removes that folder and
-  its branch when it ends, however it ends, and refuses to start while the folder is there.
+  its branch when it ends, and refuses to start while the folder is there. It keeps both in
+  one case: a builder stopped with questions, and its work is not on GitHub.
   When the launcher stops the builder, at its time limit or for a refusal, it stops the
   processes the builder started too. When the builder ends on its own, a process it left
   running may survive: on Windows the builder has usually exited before the launcher acts.
@@ -94,26 +95,34 @@ python "${CLAUDE_SKILL_DIR}/run_builder.py" --repo <clone> --gh-user <login> --i
   every process of one name: other sessions and the owner's tools run the same programs. If
   none names the folder, ask the owner, who can find the holder in Resource Monitor. Then
   delete the folder.
+- **A builder that stops with questions keeps its work** (#222). The launcher commits what the
+  builder left uncommitted in the task's **Files**, and pushes it: a build gets a draft pull
+  request, and a run with `--pr` pushes to that pull request's branch. What it waits on and
+  what is not done yet are written there. Work that may not be pushed, by the first two checks
+  below, stays in the worktree, and the post says so.
+- **Any other stop still deletes the work:** exit codes 4, 5 and 6 (#234). Add `--keep` to a
+  long build, and remove its worktree once its work is on GitHub. Measured on 2026-12-20 and
+  12-27, builds of 47, 19 and 50 minutes were deleted (#213, #214, #234).
 - **Before it pushes, the launcher checks:**
-  - questions from the builder are posted, and nothing is pushed;
   - the builder added commits, and rewrote none that was already there;
   - only the task's **Files** changed, a rename counting as a deletion and an addition,
     and nothing the launcher's `PROTECTED` names (`.github/`, `.claude/`, `AGENTS.md` and
     `CLAUDE.md` today);
   - the check passes on a clean checkout of exactly the commit it would push, within
-    `--check-timeout-min`.
+    `--check-timeout-min`. Unfinished work may fail it, so with questions its result is only
+    written down, under *Not done yet*.
 
 What each exit code means, and what to do next:
 
 | code | meaning | next |
 |---|---|---|
 | 0 | the PR is open, or the answers are pushed; after `--dry-run`, every check passed | review it (section 4); after a dry run, run it for real |
-| 3 | the builder asked questions, posted on the issue or the PR | on an issue, answer in the issue's text, because the builder reads only that; on a PR, answer in a comment. Then run again |
+| 3 | the builder asked questions. Its work so far is pushed, or the post says why not. The last line on stdout names the pull request | questions on a PR, the new draft included: answer in a comment there, then run with `--pr <M>`. Questions on the issue: answer in the issue's text, because the builder reads only that, then run the same command again. First do what the post asks: open the draft GitHub refused, or save the work that was kept and remove its worktree |
 | 4 | it changed files outside the task, or rewrote commits already there | the task missed a file, or the builder broke a rule: log it as **task** or **rule** |
 | 5 | the check fails on its commit, or runs past its time | the output is posted. On an issue, put the failure in the issue's text, or split the task; on a PR, post it as a review comment. Then run again |
 | 6 | no commit, an error, the turn limit, or the time limit | read the log the launcher names, and change what it shows went wrong: the task, a review comment, or the size. Never run it again unchanged |
 | 7 | the isolation check failed: an MCP server, or not the builder's model | stop, and tell the owner. No more runs until it is fixed |
-| 8 | the model's server refused: the key (401 or 403), or every one of Claude Code's retries of a 429. The message names which: `[1113]` in the server's text is a key that is not a Coding Plan key; `[1308]` is the plan's 5-hour quota, used up until the UTC time the message names; anything else is too many builds at once, or the plan's quota | a key: tell the owner. Otherwise run it again once fewer builds run; refused again, tell the owner the plan's quota may be used up |
+| 8 | the model's server refused: the key (401 or 403), or every one of Claude Code's retries of a 429. The message names which: `[1113]` in the server's text is a key that is not a Coding Plan key; `[1308]` is the plan's 5-hour quota, used up until the UTC time the message names; `[1310]` is its weekly or monthly limit, and the message names that time too: no run works before it; anything else is too many builds at once, or the plan's quota | a key: tell the owner. Otherwise run it again once fewer builds run; refused again, tell the owner the plan's quota may be used up |
 | 1, 2 | set-up, a failed dry run, or GitHub refused a push, a post or the pull request | the message says what. A refused push is also posted where the round was. A pull request refused after its push is posted on the issue with the command that opens it |
 
 Exit 6 deserves the log. Measured on 2026-12-13: the first build of a task took 20
@@ -131,6 +140,9 @@ had written, and `mbi-handoff` now has a rule for each.
   built with. It reads each comment posted since its last answered round, and the launcher
   posts its answers on the PR. A round that pushed nothing leaves the review for the next
   one, and that round's own post comes along as context.
+- **A draft that questions opened** is finished by a later round, and the launcher leaves it a
+  draft. Before its review, write its body again, with no *Waits on* and no *Not done yet*, and
+  run `gh pr ready <M>`.
 - **Clean:** who merges is `mbi-merge-path`'s *Who merges, and when*. Either way, put the PR on the builder's log, as `mbi-handoff` says.
 - **Three rounds that end not clean go back to the owner,** and the PR goes on the
   builder's log, as `mbi-handoff` says.
