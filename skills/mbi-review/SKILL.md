@@ -81,24 +81,28 @@ them, never a defence that settles a finding.
 
 The owner's rule for every project, 2026-12-26 (mbi-skills#231): «طريقة البناء الموحدة برده
 لازم تبقى عامة على كل المشاريع فكرة الفصل الى حددناه علشان متتنسيش بالخطا». Before code is
-added or moved, each piece is placed in one part:
+added or moved, each piece is placed in one part: **core**, **project file**, **host adapter**
+or **interface**, or one of the shared parts the document below adds to these four, such as its
+drawings and its data.
 
-| part | holds | never holds |
-|---|---|---|
-| **core** | the project, its rules and calculations | a window, a host (Excel, CAD, a browser), a file or the network |
-| **project file** | reading and saving the project: one file for each product and project, the only copy of the inputs | a rule or a calculation, or a need for the host to be running |
-| **host adapter** | what only the host can do | a rule or a calculation |
-| **interface** | pages described as data, and the view that draws them | a rule or a calculation, or colours, controls or behaviour of its own: those come from Oxygen, the owner's shared design system |
+**What each part holds and never holds is not written here.** It is in the owner's platform
+architecture: https://github.com/muhammadbayoumi/Xadd-in/blob/main/docs/platform/architecture.md.
+Read it before you plan or review a feature, a new assembly or package, or a change that
+moves code between parts, and answer the questions it opens with. The law behind it is
+*Separation* in that repository's `CLAUDE.md`. Where the texts disagree, that `CLAUDE.md`
+wins, then the document, then this section, and the difference is recorded with
+`mbi-feedback`. With no network, hold the change to the rules its task quotes, and say in the
+review that the document was not read.
 
-- **Products share no code and no file with each other.** What two of them need goes in a
-  shared part that belongs to no product, or in Oxygen.
-- **The interface row is `mbi-design`'s to apply:** the design system the project's design
+This section adds what a review needs beside it:
+
+- **The interface part is `mbi-design`'s to apply:** the design system the project's design
   profile pins, native controls and approved departures included. A project whose profile
   does not name Oxygen yet follows its profile; moving it is its own task.
 - **A project's own names for the parts are in its profile's section 2.** A part it does not
-  have is named there as absent, never built to fill the table. A piece that fits no part,
-  such as a network client, stays out of the core, and where it goes is put to the owner;
-  the answer is written there too.
+  have is named there as absent, never built to fill the set. A piece that fits no part
+  in the document either stays out of the core, and where it goes is put to the owner; the
+  answer is written there too.
 
 **A dependency test holds the rule, not memory.** It has one row for each production assembly
 or package, naming everything that one may reference, the standard library included. It fails
@@ -113,7 +117,7 @@ and network calls (the model is `tests/RebarX.Core.Tests/CoreRuleGuardTests.cs` 
 the reviewer looks for a rule or a calculation in the wrong part.
 
 - **A repository with no such test gets one before its next feature,** as a PR of its own. The
-  first rows record what the code references today. A reference this section forbids, one
+  first rows record what the code references today. A reference the architecture forbids, one
   product's to another included, passes only by a mark in its row that names the issue that
   will remove it. The same PR fills the profile's section 2.
 - **A new assembly or package gets its row in the PR that adds it.** Loosening a row, or
