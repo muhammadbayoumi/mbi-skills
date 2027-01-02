@@ -50,6 +50,10 @@ packages are the core, the project file, the host adapter and the interface, and
 it does not have; and the dependency test that holds them, by its file. Where there is no
 test yet, "None yet" and the issue that adds it.*
 
+*Then what weighs **important** here beyond the skill's own row: the calculations, outputs
+and shared parts where a mistake costs the user something they cannot see. "Nothing more"
+where the skill's row covers it.*
+
 ## 3. The real scale the performance dimension judges against
 
 *The real sizes, never a fixture's: rows, files, users, requests, bytes — whatever the
@@ -76,8 +80,12 @@ status or config value as the change does, which the twin search covers.*
 ## 6. The record
 
 *Where the record is kept and the command for each use: searching it before a pass, and
-filing every optional that survives one. Any trap in reaching it — an account, a token, a
+filing the optionals that survive one. Any trap in reaching it — an account, a token, a
 tracker that is not the repository's.*
+
+*Where the known-flake list is kept, with an open issue for each test or crash on it. The
+gate re-runs a red trunk once only for what is on that list. "None" means every red is a
+revert.*
 
 <!-- Optional notes. Keep only those this project needs; delete the rest. -->
 
