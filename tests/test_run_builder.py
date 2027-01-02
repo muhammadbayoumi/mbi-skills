@@ -376,6 +376,8 @@ def retry(status):
 
 QUOTA = ("API Error: Request rejected (429) · [1308][Usage limit reached for 5 hour. "
          "Your limit will reset at 2026-12-15 19:07:56][x]")
+LONG_QUOTA = ("API Error: Request rejected (429) · [1310][Weekly/Monthly Limit Exhausted. "
+              "Your limit will reset at 2027-01-03 16:37:41][x]")
 WRONG_KIND = ("API Error: Request rejected (429) · [1113]"
               "[Insufficient balance or no resource package. Please recharge.][x]")
 BUSY = "API Error: Request rejected (429) · [1302][Rate limit reached for requests][x]"
@@ -454,6 +456,18 @@ def test_a_1308_without_its_time_is_still_the_quota(tmp_path):
     no_time = "API Error: Request rejected (429) · [1308][Usage limit reached for 5 hour.]"
     (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), *refused(no_time))
     assert code == 8 and "5-hour quota is used up" in problem and " UTC" not in problem
+
+
+def test_a_429_on_every_retry_with_1310_is_the_long_limit_until_its_reset_in_utc(tmp_path):
+    (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), *refused(LONG_QUOTA))
+    assert code == 8 and "weekly or monthly limit is used up, until 2027-01-03 08:37:41 UTC" in problem
+    assert "[1310]" in problem and "too many builds" not in problem
+
+
+def test_a_1310_without_its_time_is_still_the_long_limit(tmp_path):
+    no_time = "API Error: Request rejected (429) · [1310][Weekly/Monthly Limit Exhausted.]"
+    (_, _, problem, code), _ = fake(tmp_path, INIT, retry(429), *refused(no_time))
+    assert code == 8 and "weekly or monthly limit is used up" in problem and "until" not in problem
 
 
 def test_an_api_error_message_is_not_the_builder_speaking(tmp_path):
@@ -815,6 +829,13 @@ def test_a_1308_gives_the_time_the_quota_comes_back(tmp_path):
     later = datetime(2026, 12, 15, 11, 8, tzinfo=timezone.utc).timestamp()
     os.utime(f, (later - 30, later - 30))
     assert rb.quota_until(runs, later) is None
+
+
+def test_a_1310_does_not_hold_back_a_slot(tmp_path):
+    runs = tmp_path / "runs"
+    now = datetime(2027, 1, 2, 16, 0, tzinfo=timezone.utc).timestamp()
+    log(runs, {"type": "result", "result": LONG_QUOTA}, mtime=now - 30)
+    assert rb.quota_until(runs, now) is None
 
 
 def test_a_log_older_than_5_hours_is_not_read_for_the_quota(tmp_path):

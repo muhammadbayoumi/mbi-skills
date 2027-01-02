@@ -24,7 +24,7 @@ The check is the one the task names under **Done when**, its first command in ba
 have been opened by --gh-user.
 
 Exit codes: 0 done; 1 or 2 set-up, a failed dry run, or GitHub refused a push, a post or the
-pull request; 3 the builder asked questions; 4 out of scope, or it rewrote commits already
+pull request; 3 the builder asked questions, and its work so far is pushed, or the post says why not; 4 out of scope, or it rewrote commits already
 there; 5 the check fails or runs past its time; 6 the builder failed, timed out or committed
 nothing; 7 isolation check failed; 8 the model's server refused the key, or refused every retry of a 429.
 """
@@ -55,7 +55,7 @@ LAUNCHER = "<!-- builder-launcher"
 ANSWERED = "<!-- builder-launcher: answered -->"
 ANSWERED_THROUGH = "<!-- builder-launcher: answered through {} for #{} -->"
 THROUGH = re.compile(r"<!-- builder-launcher: answered(?: through (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ))?(?: for #(\d+))? -->")
-# How a post of the launcher's, from a round that pushed nothing, is shown to the builder.
+# How a post of the launcher's, from an earlier run that did not finish, is shown to the builder.
 EARLIER = "posted by the launcher in an earlier run"
 
 # What the builder keeps of the launcher's environment. Everything else is dropped.
@@ -276,8 +276,8 @@ def answered(gh, pr: int, issue: int) -> bool:
 def review_input(gh, pr: int, issue: int) -> list[dict]:
     """What a round on the pull request reads for its task, oldest first: each comment and
     review posted after the launcher's last answered round on that task. The launcher's own
-    posts among them come from rounds that pushed nothing; they are kept as context, labelled,
-    without the marker."""
+    posts among them come from earlier runs that did not finish (they may have pushed
+    unfinished work); they are kept as context, labelled, without the marker."""
     talk = launcher_s(gh, gh.get_all(f"repos/{gh.repo}/issues/{pr}/comments?per_page=100"))
     inline = launcher_s(gh, gh.get_all(f"repos/{gh.repo}/pulls/{pr}/comments?per_page=100"))
     reviews = launcher_s(gh, gh.get_all(f"repos/{gh.repo}/pulls/{pr}/reviews?per_page=100"))
@@ -308,7 +308,7 @@ def review_input(gh, pr: int, issue: int) -> list[dict]:
 
 RULES = f"""Rules:
 - Change only the files the task lists under **Files**. Never touch {", ".join(PROTECTED[:-1])} or {PROTECTED[-1]}.
-- If the task is unclear, or needs a file it does not list, write your questions to {NOTES}/{QUESTIONS} and stop.
+- If the task is unclear, or needs a file it does not list, write your questions to {NOTES}/{QUESTIONS} and stop. The launcher saves what you have done so far.
 - Run the check the task names under **Done when** until it passes, then commit, with a message that says what changed.
 - Your shell runs the task's check and only these commands: {SHELL}; and the read-only commands that need no
   approval, such as cat, grep and find. Anything else is refused, python -c and git config included. It starts in
@@ -333,8 +333,10 @@ def prompt_for(repo: str, number: int, title: str, task: str, pr: int | None, re
                 "- The lead reviewed it. Answer each comment below marked must fix or should fix: fix it, or say why not. "
                 f"Leave anything marked optional alone. Then write {NOTES}/{REPLIES} with a `## <comment id>` section "
                 "for each comment you answered, saying what you changed or why not.\n"
-                f"- A comment {EARLIER} says what that run asked, or why it stopped; that run pushed nothing. "
-                "It is context: it needs no answer and no section.\n")
+                f"- A comment {EARLIER} says what that run asked, or why it stopped. "
+                "It is context: it needs no answer and no section.\n"
+                "- Where an earlier run stopped with questions, the lead's comments after it answer them: "
+                "follow the answers, and finish the task.\n")
     text += f"\nThe task, as the lead wrote it:\n\n<task>\n{task.strip()}\n</task>\n"
     if review:
         text += "\n<review>\n" + "\n\n".join(
@@ -399,6 +401,22 @@ def remove_worktree(clone: Path, path: Path) -> bool:
     return not path.exists()
 
 
+def commit_left(wt: Path, allowed: list[str], env: dict, message: str) -> list[str]:
+    """Commit what the builder left uncommitted when allowed by the task, leaving the rest
+    out. Returns the files left out, sorted."""
+    git(wt, "reset", "-q", env=env)
+    changed = [f for f in git(wt, "diff", "--name-only", "--no-renames", "-z", env=env).stdout.split("\0") if f]
+    untracked = [f for f in git(wt, "ls-files", "--others", "--exclude-standard", "-z", env=env).stdout.split("\0") if f]
+    names = sorted(set(changed + untracked))
+    outside = sorted(out_of_scope(names, allowed))
+    keep = [f for f in names if f not in outside]
+    if keep:
+        git(wt, "--literal-pathspecs", "add", "-A", "--", *keep, env=env)
+        if git(wt, "diff", "--cached", "--quiet", env=env, check=False).returncode != 0:
+            git(wt, "-c", "commit.gpgsign=false", "commit", "-q", "-m", message, env=env)
+    return outside
+
+
 def kill_tree(p: subprocess.Popen) -> None:
     """Stop a process and every process it started."""
     if sys.platform == "win32":
@@ -430,8 +448,8 @@ ZAI_TZ = timezone(timedelta(hours=8))
 
 
 def quota_reset(text: str) -> float | None:
-    """When a [1308] answer says the plan's 5-hour quota comes back, as a Unix time, or None."""
-    m = re.search(r"\[1308\].*?reset at (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", text)
+    """When a [1308] or [1310] answer says the plan's limit comes back, as a Unix time, or None."""
+    m = re.search(r"\[13(?:08|10)\].*?reset at (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", text)
     if not m:
         return None
     return datetime.strptime(m[1], "%Y-%m-%d %H:%M:%S").replace(tzinfo=ZAI_TZ).timestamp()
@@ -525,12 +543,13 @@ def run_builder(cmd: list[str], cwd: Path, env: dict, prompt: str, log: Path, ti
         text = mask(str(result.get("result") or ""), secret)[:300]
         if "[1113]" in text:
             why = "the key is not a Coding Plan key"
-        elif "[1308]" in text:
-            why = "the plan's 5-hour quota is used up"
+        elif "[1308]" in text or "[1310]" in text:
+            why = ("the plan's 5-hour quota is used up" if "[1308]" in text
+                   else "the plan's weekly or monthly limit is used up")
             reset = quota_reset(text)
             if reset is not None:
                 when = datetime.fromtimestamp(reset, timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-                why = f"the plan's 5-hour quota is used up, until {when} UTC"
+                why = f"{why}, until {when} UTC"
         else:
             why = "too many builds at once, or the plan's quota is used up"
         return init, result, f"the model's server refused every retry: 429 ({why}): {text}", 8
@@ -778,13 +797,17 @@ def main() -> int:
     git(clone, "worktree", "add", "-q", "-B", branch, wt, base)
 
     def cleanup() -> None:
+        if unsaved:
+            print(f"Kept: {wt}. What the builder left there may not be on GitHub: save it, then remove"
+                  " the worktree before the next run.", file=sys.stderr)
+            return
         if not args.keep:
             if not remove_worktree(clone, wt):
                 print(f"Left behind: {wt}. A process the builder started holds a file there: stop"
                       " the one whose command line names this folder, by its id, then delete the folder.", file=sys.stderr)
             git(clone, "branch", "-D", branch, check=False)
 
-    slot = None
+    slot, unsaved = None, False
     try:
         b = BUILDERS[args.builder]
         cfg = Path.home() / ".claude-builders" / args.builder
@@ -866,9 +889,95 @@ def main() -> int:
         who = f"**Builder: {args.builder.upper()}** ({init.get('model', b['model'])}, {turns} turns, {minutes} min)"
         notes = wt / NOTES
 
+        def check_at(head: str) -> tuple[int | None, Path]:
+            # The check runs on a clean checkout of exactly the commit that would be pushed, with the
+            # builder's environment minus its model key.
+            # A folder of its own each run: one an earlier check could not remove stops nothing.
+            chk = clone / ".claude" / "worktrees" / f"check-{issue_no}-{stamp}"
+            git(clone, "worktree", "add", "-q", "--detach", chk, head)
+            out = log.with_suffix(".check.txt")
+            try:
+                status = run_check(check, chk, check_env(env), out, args.check_timeout_min * 60)
+            finally:
+                if not remove_worktree(clone, chk):
+                    print(f"Left behind: {chk}. A process the check started holds a file there: stop"
+                          " the one whose command line names this folder, by its id, then delete the folder.", file=sys.stderr)
+            return status, out
+
         if (notes / QUESTIONS).exists():
-            gh.post(*where, f"{who} stopped with questions. Nothing was pushed.\n\n"
-                    + (notes / QUESTIONS).read_text(encoding="utf-8"))
+            unsaved = True
+            questions = (notes / QUESTIONS).read_text(encoding="utf-8").strip()
+            left_out = commit_left(wt, files_of(task), check_env(env), f"Unfinished: {title}")
+            head = git(wt, "rev-parse", "HEAD").stdout.strip()
+            pushed, link = False, None
+            if head == base and not left_out:
+                gh.post(*where, f"{who} stopped with questions. Nothing was pushed.\n\n{questions}")
+                unsaved = False
+            else:
+                reason, extra = None, ""
+                if git(clone, "merge-base", "--is-ancestor", base, head, check=False).returncode != 0:
+                    reason = "it rewrote commits that were already there (an amend, a rebase or a reset)"
+                else:
+                    changed = [f for f in git(clone, "diff", "--name-only", "--no-renames", "-z", base, head).stdout.split("\0") if f]
+                    outside = out_of_scope(changed, files_of(task))
+                    if outside:
+                        reason = "it changed files outside the task: " + ", ".join(f"`{f}`" for f in outside)
+                    elif head == base and left_out:
+                        reason = "it changed files outside the task: " + ", ".join(f"`{f}`" for f in left_out)
+                if reason is None:
+                    status, _ = check_at(head)
+                    res = git(clone, "push", "-q", "origin", f"{head}:refs/heads/{branch}", env=gh.env, check=False)
+                    if res.returncode != 0:
+                        refusal = mask(res.stderr.strip())[-800:]
+                        reason = "GitHub refused the push"
+                        extra = f"\n\n```\n{refusal}\n```"
+                    else:
+                        pushed = True
+                if not pushed:
+                    gh.post(*where, f"{who} stopped with questions. Nothing was pushed, because {reason}."
+                            f" Its work is kept in `.claude/worktrees/{wt.name}` of the lead's clone.{extra}\n\n{questions}")
+                else:
+                    check_result = ("passes on" if status == 0
+                                    else f"ran past {args.check_timeout_min} minutes on" if status is None
+                                    else "fails on")
+                    state = (f"Waits on {repo}#{where[0]}: the lead's answers to the builder's questions.\n\n"
+                             "**Not done yet**\n"
+                             "- The task: the builder stopped before the end.\n"
+                             f"- The check: `{check}` {check_result} `{head[:7]}`.")
+                    if left_out:
+                        state += "\n- Left out, because the task does not list them: " + ", ".join(f"`{f}`" for f in left_out) + "."
+                    if mode == "round":
+                        gh.post(args.pr, True, f"{who} stopped with questions. Its work so far is pushed: `{head[:7]}`."
+                                f" It is not finished.\n\n{questions}\n\n{state}")
+                        link = f"https://github.com/{repo}/pull/{args.pr}"
+                        unsaved = False
+                    elif args.pr:
+                        gh.post(issue_no, False, f"{who} stopped with questions. Its work so far is pushed: `{head[:7]}`."
+                                f" It is not finished.\n\n{questions}\n\n{state}")
+                        gh.post(args.pr, True, f"{who} stopped with questions while it built #{issue_no} on this branch."
+                                f" Its work so far is pushed: `{head[:7]}`. It is not finished, so this pull request is"
+                                f" not ready to merge. The questions are on #{issue_no}.")
+                        link = f"https://github.com/{repo}/pull/{args.pr}"
+                        unsaved = False
+                    else:
+                        body = mask(f"{who} stopped with questions. This draft holds its work so far, and the questions are in the"
+                                    f" first comment.\n\n{state}\n\nCloses #{issue_no}\n\n{MARK}\n"
+                                    "Opened by the builder launcher. The lead answers here, in a comment.\n\n"
+                                    "🤖 Generated with [Claude Code](https://claude.com/claude-code)\n")
+                        try:
+                            link = gh.gh("pr", "create", "--draft", "--repo", repo, "--head", branch, "--base", main_branch,
+                                         "--title", mask(title)[:120], "--body-file", "-", input=body).strip()
+                        except SystemExit:
+                            gh.post(issue_no, False, f"{who} stopped with questions. Its work so far is pushed to `{branch}` at"
+                                    f" `{head[:7]}`, but GitHub refused to open the draft pull request. Open it with"
+                                    f" `gh pr create --draft --repo {repo} --head {branch} --base {main_branch}`."
+                                    f"\n\n{questions}\n\n{state}")
+                            unsaved = False
+                        else:
+                            pr_no = int(link.rstrip("/").rsplit("/", 1)[-1])
+                            gh.post(pr_no, True, f"{who} stopped with questions. Its work so far is pushed: `{head[:7]}`.\n\n{questions}")
+                            unsaved = False
+            print(json.dumps({"questions": link, "head": head, "pushed": pushed, "log": str(log)}))
             return 3
         head = git(wt, "rev-parse", "HEAD").stdout.strip()
         commits = git(clone, "rev-list", "--count", f"{base}..{head}").stdout.strip()
@@ -896,18 +1005,7 @@ def main() -> int:
             return 4
         left = git(wt, "status", "--porcelain").stdout.strip()
 
-        # The check runs on a clean checkout of exactly the commit that would be pushed, with the
-        # builder's environment minus its model key.
-        # A folder of its own each run: one an earlier check could not remove stops nothing.
-        chk = clone / ".claude" / "worktrees" / f"check-{issue_no}-{stamp}"
-        git(clone, "worktree", "add", "-q", "--detach", chk, head)
-        out = log.with_suffix(".check.txt")
-        try:
-            status = run_check(check, chk, check_env(env), out, args.check_timeout_min * 60)
-        finally:
-            if not remove_worktree(clone, chk):
-                print(f"Left behind: {chk}. A process the check started holds a file there: stop"
-                      " the one whose command line names this folder, by its id, then delete the folder.", file=sys.stderr)
+        status, out = check_at(head)
         if status != 0:
             why = f"ran past {args.check_timeout_min} minutes and was stopped" if status is None else "fails on its commit"
             gh.post(*where, f"{who} committed, but `{check}` {why}. Nothing was pushed.\n\n```\n"
