@@ -117,3 +117,9 @@ def test_a_repository_that_could_not_be_read_is_never_called_lost_or_good(monkey
     assert "o/down: could not read: HTTP 502" in capsys.readouterr().out
     owner_s(monkeypatch, {}, listed=[])
     assert ap.main(["--owner", "o"]) == 2
+
+
+def test_this_repository_points_to_it():
+    """The skills send every project to the architecture, and a session that changes them
+    reads it too (the owner, 2027-01-02)."""
+    assert ap.of_folder(ROOT) == []
