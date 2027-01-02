@@ -71,13 +71,17 @@ newest sweep on record is more than a week old.
    one session's context reached 966k. Its answer is looked for in its transcript (3)
    instead, and it is asked in the next sweep that finds it active.
 
-Then two checks no session will ever report:
+Then three checks no session will ever report:
 
 - **Drift.** A project that keeps its own copy of a shared skill has a second writer.
   Diff each project's `.claude/skills/<name>/SKILL.md` against the shared one of the
   same name; what the project added is either portable (it comes here) or the
   project's fact (it moves to that project's profile). The copy then goes — by that
   project's own rules and in its own PR, never from here.
+- **The architecture pointer.** `python skills/mbi-merge-path/architecture_pointer.py --owner
+  muhammadbayoumi` names each repository whose agents are not sent to the owner's platform
+  architecture. One that has to, as `mbi-merge-path` says, gets the pointer and its test in
+  its own PR. For the others, the sweep's record says why they need none.
 - **The loader.** The skill format is Claude Code's, and it changes. Every transcript
   event carries the `version` that wrote it; when that has moved since the last sweep,
   read `CHANGELOG.md` in `anthropics/claude-code` between the two for skills — how

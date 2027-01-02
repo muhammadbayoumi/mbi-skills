@@ -100,6 +100,8 @@ Stages 7 and 8 then run as written, and the PR carries the same pictures.
 ### 1 · Intake
 
 - Name the page or flow, and read its study record and everything it links.
+- Read the owner's platform architecture, at the address `mbi-merge-path` gives under *The
+  architecture every project follows*.
 - List the open PRs, and the open studies, that touch its files or its decision. A page
   someone else is changing is not started.
 - Read the code that draws it today, with `file:line`.
