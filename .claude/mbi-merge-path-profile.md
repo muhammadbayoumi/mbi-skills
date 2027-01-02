@@ -25,12 +25,14 @@ in under a minute) and no concurrency group.
 
 ## 4. Who merges, and when
 
-**A builder's pull request:** the session that reviewed it, once `mbi-review`'s gate is
-clean and CI is green on its head SHA. The owner's words, 2026-12-14:
-«كمل مع الاخذ فى الاعتبار البناء ل GLM والمراجعة والدمك لك».
+**Any pull request, a builder's included:** Xadd-in's merge session, once `mbi-review`'s
+gate is clean and CI is green on its head SHA. Asked on 2027-01-02 who merges here, the
+owner chose «جلسة الدمج (موصى به)», which read: «نفس جلسة دمج Xadd-in تدمج أي PR في
+mbi-skills بعد مراجعة نضيفة واختبارات ناجحة، من التلاتة دول واللي بعدهم. القاعدة المكتوبة
+تتعدل.» It replaces the rule of 2026-12-14, by which the session that reviewed a builder's
+pull request merged it, and it answers mbi-skills#194.
 
-**Any other pull request:** no rule is recorded for this repository, so the owner merges
-(mbi-skills#194).
+With no merge session live, the skill's default holds: the owner merges.
 
 ## 5. Releases
 

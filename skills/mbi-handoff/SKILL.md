@@ -122,11 +122,16 @@ another issue.
 **How to deliver**
 1. `git fetch origin`, then `git switch -c task/<N>-<two-to-four-words> origin/main`.
 2. Change only the files under **Files**. If the task is unclear, or needs another file,
-   ask in a comment on this issue (`gh issue comment <N>`) and stop.
+   save your work first, then ask in a comment on this issue (`gh issue comment <N>`) and
+   stop. To save it: commit it, `git push -u origin HEAD`, and `gh pr create --draft --base
+   main` with this issue's title. The body says `Waits on <owner>/<repo>#<N>: <what>`, lists
+   what is not done yet, and ends with the two lines of step 4. With nothing changed yet,
+   only ask.
 3. Run `<check>` until it passes, and commit.
 4. `git push -u origin HEAD`, then `gh pr create --base main` with this issue's title.
    The body says what changed and the check's result, and ends with two lines:
-   `Closes #<N>` and `Builder: <your name and model>`.
+   `Closes #<N>` and `Builder: <your name and model>`. If your draft is already open, write
+   its body again that way, and run `gh pr ready`.
 5. Never merge, never push to `main`, never force-push, and never close an issue or a
    pull request.
 ```
@@ -184,7 +189,9 @@ The block that ends a review that is not clean:
    `gh api -X POST repos/{owner}/{repo}/pulls/<N>/comments/<id>/replies -f body="<answer>"`.
 3. Run `<check>` until it passes, commit, and `git push` to the same branch. Open no new
    pull request.
-4. Then post one comment on the pull request that says what changed.
+4. Then post one comment on the pull request that says what changed. If you have to stop
+   with a question, commit and push what you have first, then say in that comment what you
+   ask and what is not done yet.
 5. Never merge, never push to `main`, never force-push, and never close an issue or a
    pull request.
 ```

@@ -179,7 +179,7 @@ for word, the exact next step, and the branch pushed. The app then compacts on i
 compaction keeps a summary the session did not write, so what only the conversation held is
 what it loses. Above that size the session starts no new piece of work. The session that
 coordinates the others has one piece, the coordination: at each warning it makes its record
-current and goes on.
+current and goes on, up to the 500k the owner gave it.
 
 **A hook tells the session, because it does not see its context grow inside a turn.**
 `tools/context_line.py`, installed in the user's settings, reads the last call's context
@@ -189,7 +189,8 @@ after each tool call and each prompt. Past about 300k it says so once, and again
 session's window: near 367k for 400k, and 267k for 300k. With the window at 300k, sessions
 went into a compaction with no warning, and had little room to work: measured on 2027-01-02,
 a session came out of one compaction at about 153k and reached the next 17 calls later. That
-day the owner set 400k for Opus 5.6 sessions, and 1M for the one that coordinates the others.
+day the owner set 400k for Opus 5.6 sessions. For the one that coordinates the others, asked
+with 300k and 1M as the other choices, they chose «500 ألف (موصى به)».
 
 **The window is the owner's to set, and where it is set matters.** A session keeps the window
 it started with, so a change to `autoCompactWindow` in the user's settings reaches only
